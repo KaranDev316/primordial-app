@@ -67,7 +67,7 @@ Repository > Settings > Secrets and variables > Actions > "New repository secret
 
 Repository > Actions > "Build & upload to TestFlight" > "Run workflow". It takes about 10 to 15 minutes. A green tick means the build reached App Store Connect. Apple then processes it for another 10 to 30 minutes and emails you.
 
-The first run is also the first time the Swift code is compiled, because it couldn't be compiled where it was written. If it fails, open the red step, copy the error and fix it (or paste it back to Claude).
+The first run is also the first time the Swift code is compiled. If it fails, open the red step and read the error message to see what needs fixing.
 
 ## Step 7: Test on your phone with TestFlight
 
