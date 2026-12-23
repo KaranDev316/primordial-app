@@ -1,6 +1,6 @@
 // Offline play for the web version. Network first, so a new deploy shows up on the next visit;
 // the saved copy is used when there is no connection.
-const CACHE = 'primordial-v4';
+const CACHE = 'primordial-v5';
 // The game cannot start without these.
 const CORE = [
   './',
@@ -13,6 +13,8 @@ const CORE = [
   'js/icons.js',
   'js/audio.js',
   'js/content.js',
+  'js/chapters.js',
+  'js/life.js',
   'js/world.js',
   'js/ui.js',
 ];
@@ -35,6 +37,32 @@ const EXTRA = [
     'evolution_tree_console',
   ].map((f) => `assets/images/${f}.jpg`),
   ...[1, 2, 3, 4, 5, 6, 7].map((i) => `assets/images/badge_${i}.png`),
+  // the story pictures, in the order the player meets them
+  ...[
+    'cast_pip',
+    'cast_murmur',
+    'cast_twins',
+    'cast_grudge',
+    'cast_ember',
+    'cast_six',
+    'cast_mo',
+    'cast_gulp',
+    'cast_sprig',
+    'cast_bot',
+    'ch1_open',
+    'ch1_gossip',
+    'ch1_world',
+    'ch1_danger',
+    'ch1_win',
+    'ch1_loss',
+    'ch1_next',
+    'ch2_open',
+    'ch2_gossip',
+    'ch2_world',
+    'ch2_danger',
+    'ch2_win',
+    'ch2_loss',
+  ].map((f) => `assets/images/${f}.webp`),
 ];
 const FILES = [...CORE, ...EXTRA];
 const save = (c, f, tries = 3) =>
@@ -62,19 +90,23 @@ self.addEventListener('activate', (e) => {
       .then(() => self.clients.claim()),
   );
 });
-// The page sends this on every visit: save whatever is still missing.
+// The page sends this on every visit: save whatever is still missing, a few files at a time and in order,
+// so the game stays quick while it fills up.
 self.addEventListener('message', (e) => {
   if (e.data !== 'fill') return;
   e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) =>
-        Promise.all(
-          FILES.map((f) =>
-            c.match(f, { ignoreVary: true }).then((r) => r || save(c, f).catch(() => {})),
-          ),
-        ),
-      ),
+    caches.open(CACHE).then((c) => {
+      const todo = [...FILES],
+        next = () => {
+          const f = todo.shift();
+          if (!f) return;
+          return c
+            .match(f, { ignoreVary: true })
+            .then((r) => r || save(c, f).catch(() => {}))
+            .then(next);
+        };
+      return Promise.all([next(), next(), next(), next()]);
+    }),
   );
 });
 self.addEventListener('fetch', (e) => {

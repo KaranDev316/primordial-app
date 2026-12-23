@@ -19,5 +19,5 @@ body:
   - type: input
     id: era
     attributes:
-      label: Which era or screen?
+      label: Which chapter or screen?
       placeholder: The Oxygen Crisis, turn 4

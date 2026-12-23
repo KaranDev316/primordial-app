@@ -11,6 +11,7 @@
     s.replace(/\[(\w+)\]/g, (m, k) => (GCOL[k] ? geneBadge(k, 21) : ICONS[k] ? iconSVG(k, 18) : m));
   const pct = (x) =>
     x <= 0 ? '0%' : x < 0.01 ? 'under 1%' : x >= 0.995 ? '100%' : Math.round(x * 100) + '%';
+  const chap = (s) => s.replace(/\bera(s?)\b/g, 'chapter$1'); // the engine still says era
   const plural = (n, w, p = `${w}s`) => `${n} ${n === 1 ? w : p}`;
 
   // ---------- saving (on this device only) ----------
@@ -26,6 +27,7 @@
     coached: false,
     rank: 0,
     lab: { found: {}, ok: {}, notes: {}, seen: {}, cs: {}, last: {}, figs: {} },
+    talk: {}, // gossip already heard, and gene pictures already shown
     set: {
       music: 0.7,
       sfx: 0.8,
@@ -182,6 +184,8 @@
     p.scrollTop = 0;
     hideInspect();
     p.focus({ preventScroll: true });
+    hush();
+    morph(p);
     const x = p.querySelector('[data-x]');
     if (x) x.onclick = closeCard;
   }
@@ -218,6 +222,294 @@
             .replace(' style="vertical-align:-0.18em"', '')}</span>`,
       )
       .join('')}</div>`;
+
+  // ---------- pictures ----------
+  // PICS lists what exists. A picture that is missing or fails to load is left out, and the 3D world takes its place.
+  const noPic = new Set(),
+    PIC = (window.PIC = (n) => (PICS[n] && !noPic.has(n) ? `${IMG}${n}.webp` : '')),
+    img = (n, w = 1280, h = 720) =>
+      `<img src="${PIC(n)}" alt="${PICS[n]}" data-pic="${n}" width="${w}" height="${h}" draggable="false">`;
+  document.addEventListener(
+    'error',
+    (e) => {
+      const n = e.target.dataset && e.target.dataset.pic;
+      if (!n) return;
+      noPic.add(n);
+      const who = Object.values(CAST).find((c) => c.face === n);
+      if (who && who.model && !e.target.dataset.drawn) {
+        e.target.dataset.drawn = 1;
+        e.target.src = W.portrait(who.model);
+      } else {
+        const f = e.target.closest('figure');
+        e.target.remove();
+        if (f && !f.querySelector('img')) f.remove();
+      }
+    },
+    true,
+  );
+  // One picture, or a morph from one to the next: the second opens as a soft circle from the point where things change.
+  function banner(from, to, at = '50% 48%') {
+    const a = PIC(from) && from !== to ? from : '',
+      b = PIC(to) ? to : '';
+    if (!a && !b) return '';
+    if (!a || !b) return `<figure class="pic">${img(a || b)}</figure>`;
+    return `<figure class="pic morph" style="--at:${at}">${img(a).replace(/alt="[^"]*"/, 'alt=""')}${img(b)}</figure>`;
+  }
+  function morph(root) {
+    const f = root.querySelector('.morph:not(.go)');
+    if (!f) return;
+    if (D.set.calm) return void f.classList.add('go', 'still');
+    Promise.all([...f.querySelectorAll('img')].map((x) => x.decode().catch(() => {}))).then(() =>
+      requestAnimationFrame(() => f.classList.add('go')),
+    );
+  }
+  const face = (k, cl = '') => {
+    const c = CAST[k],
+      src = PIC(c.face) || (c.model ? W.portrait(c.model) : '');
+    return `<img class="face ${cl}" src="${src}" alt="" ${PIC(c.face) ? `data-pic="${c.face}"` : ''} width="256" height="256" draggable="false" style="--who:${c.color}">`;
+  };
+  const says = (k, line, cl = '') =>
+    `<div class="say ${cl}">${face(k)}<p><b style="--who:${CAST[k].color}">${CAST[k].name}<span class="sr">:</span></b> ${line}</p></div>`;
+
+  // ---------- the story between the simulations ----------
+  // A full screen with one chapter's world. Steps: { h, sub, line: [who, text], html, pic, go }.
+  let scene = null;
+  function playScene(steps, done, ch, cast) {
+    timers++;
+    busy = false;
+    closeDrawer(true);
+    hide();
+    hush();
+    $('title').classList.add('hidden');
+    document.body.classList.remove('at-title');
+    document.body.classList.add('in-lab', 'in-story');
+    $('vig').classList.remove('risk');
+    W.stage(ch, cast);
+    const el = $('scene');
+    scene = { steps, i: -1, done };
+    el.innerHTML = `<div class="shot" aria-hidden="true"></div><header><span id="scH"></span><button class="quiet" data-skip>Skip</button></header><div class="talk" role="log" aria-live="polite" aria-relevant="additions"></div><footer><span class="dots" aria-hidden="true">${steps.map(() => '<i></i>').join('')}</span><button class="ok" data-next>Next</button></footer>`;
+    el.classList.remove('hidden');
+    el.querySelector('[data-skip]').onclick = (e) => {
+      e.stopPropagation();
+      SND.sfx('back');
+      endScene();
+    };
+    el.onclick = () => stepScene();
+    stepScene(true);
+    el.querySelector('[data-next]').focus({ preventScroll: true });
+  }
+  function stepScene(first) {
+    if (!scene) return;
+    if (++scene.i >= scene.steps.length) {
+      SND.sfx('tap');
+      return endScene();
+    }
+    const el = $('scene'),
+      q = scene.steps[scene.i],
+      talk = el.querySelector('.talk'),
+      shot = el.querySelector('.shot');
+    if (!first) SND.sfx('tap');
+    if (q.head != null) el.querySelector('#scH').innerHTML = q.head;
+    if (q.pic && PIC(q.pic) && shot.dataset.now !== q.pic) {
+      shot.innerHTML = banner(shot.dataset.now, q.pic);
+      shot.dataset.now = q.pic;
+      shot.style.setProperty('--now', `url(${PIC(q.pic)})`);
+      morph(shot);
+    }
+    if (q.clear) talk.innerHTML = '';
+    talk.querySelectorAll(':scope > *').forEach((x) => x.classList.add('old'));
+    talk.insertAdjacentHTML('beforeend', q.line ? says(...q.line) : q.html);
+    // on wide screens the bubbles sit on top of the cast, so only the newest line stays
+    while (talk.children.length > (innerWidth > innerHeight ? 1 : 3))
+      talk.firstElementChild.remove();
+    W.speak(q.line ? CAST[q.line[0]].model : null);
+    el.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i <= scene.i));
+    el.querySelector('[data-next]').textContent = q.go || 'Next';
+  }
+  function endScene() {
+    if (!scene) return;
+    const d = scene.done;
+    scene = null;
+    $('scene').classList.add('hidden');
+    $('scene').innerHTML = '';
+    document.body.classList.remove('in-story');
+    d();
+  }
+  const chapterHead = (i) => `Chapter ${i + 1}: ${CH[i].title}`;
+  function gossip(i, done) {
+    const q = CHAPTERS[i],
+      c = CH[i],
+      n = `ch${i + 1}_`;
+    SND.era(c.key);
+    SND.setTension(0.1);
+    playScene(
+      [
+        {
+          head: '',
+          pic: n + 'open',
+          html: `<div class="opening"><small>Chapter ${i + 1} of ${CH.length}, ${c.era.charAt(0).toLowerCase() + c.era.slice(1)}</small><h2>${c.title}</h2><p>${q.sub}</p></div>`,
+          go: 'Listen in',
+        },
+        ...q.lines.map((line, k) => ({
+          line,
+          clear: !k,
+          head: k ? null : chapterHead(i),
+          pic: n + 'gossip',
+        })),
+        {
+          clear: true,
+          html: `<div class="rumor"><small>So the rumor is:</small><q>${q.rumor}</q><p>Is it true? You can't ask cells. But you can test it.</p></div>`,
+          go: 'Test it in the lab',
+        },
+      ],
+      () => {
+        D.talk[c.key] = 1;
+        save();
+        done();
+      },
+      i,
+      q.cast,
+    );
+  }
+  // After a win: one look at what is coming.
+  function cliffhanger(i, done) {
+    const q = CHAPTERS[i],
+      who = q.next[0],
+      to = Math.min(i + 1, CH.length - 1);
+    playScene(
+      [
+        {
+          head: i + 1 < CH.length ? 'Meanwhile...' : 'One more voice',
+          pic: `ch${i + 1}_next`,
+          line: q.next,
+          go: i + 1 < CH.length ? 'What happens next?' : 'Treat the patient',
+        },
+      ],
+      done,
+      to,
+      [CAST[who].model],
+    );
+  }
+  const verdict = (i) =>
+    mode.type === 'daily'
+      ? ''
+      : `<div class="rumor"><small>The rumor was:</small><q>${CHAPTERS[i].rumor}</q><p><b>${CHAPTERS[i].verdict}</b> ${CHAPTERS[i].truth}</p></div>`;
+
+  // ---------- gossip during the simulation ----------
+  // Now and then one cell comments on what just happened. Never two at once, never two turns in a row, never over the panels.
+  // It has its own seeded dice, so listening in never changes what the simulation does.
+  let chat = null;
+  const sayEl = $('say');
+  function hush() {
+    sayEl.classList.add('hidden');
+    if (chat) {
+      clearTimeout(chat.t);
+      cancelAnimationFrame(chat.f);
+    }
+  }
+  function overhear(rep) {
+    if (!chat || S.gen - chat.last < 2) return;
+    const me = S.cells.filter((x) => !x.bad),
+      any = (l) => l[Math.floor(chat.R() * l.length)],
+      star = W.star(),
+      of = (l) => {
+        const ids = l.map((x) => x.id).filter((id) => S.cells.some((x) => x.id === id));
+        return ids.length ? any(ids) : null;
+      };
+    let kind = 'calm',
+      id = null;
+    if (rep.event) kind = 'event';
+    else if (rep.virus) kind = 'virus';
+    else if (rep.died + (rep.hostsDied || 0) > 1 || S.cells.length < 4) kind = 'close';
+    else if (rep.got.length || rep.fixed || rep.hostGot) {
+      kind = 'got';
+      id = of(rep.got);
+    } else if (rep.gained.length) {
+      kind = 'gene';
+      id = of(rep.gained);
+    } else if (rep.act === 'shelter') kind = 'shelter';
+    else if (rep.broke && chat.R() < 0.6) {
+      kind = 'broke';
+      id = of(S.cells.filter((x) => x.bad));
+    }
+    if (chat.R() > (kind === 'calm' ? 0.45 : 0.9)) return;
+    if (id == null)
+      id = chat.R() < 0.5 && me.some((x) => x.id === star) ? star : me.length ? any(me).id : null;
+    const left = CHAPTERS[ci].chat[kind].filter((l) => !chat.used.has(l));
+    if (id == null || !left.length) return;
+    const line = any(left);
+    chat.used.add(line);
+    chat.last = S.gen;
+    chat.t = setTimeout(() => bubble(id, line), D.set.calm ? 300 : 1000);
+  }
+  function bubble(id, line) {
+    if (
+      !S ||
+      S.over ||
+      S.eventKey ||
+      mode.type === 'title' ||
+      !$('ov').classList.contains('hidden')
+    )
+      return;
+    const place = () => {
+      const p = W.screenOf(id),
+        side = $('bottom').offsetTop <= 0, // sideways phones have the controls on the right
+        top = $('top').getBoundingClientRect().bottom + 6,
+        bottom = side ? innerHeight - 8 : $('bottom').offsetTop - 6,
+        right = side
+          ? $('bottom').getBoundingClientRect().left
+          : docked()
+            ? $('drawer').getBoundingClientRect().left
+            : innerWidth,
+        w = sayEl.offsetWidth,
+        h = sayEl.offsetHeight;
+      if (!p || bottom - top < h + 20) return false;
+      const x = Math.max(8, Math.min(right - w - 8, p.x - w / 2)),
+        under = p.y - p.r - h - 12 < top,
+        y = under ? p.y + p.r + 12 : p.y - p.r - h - 12;
+      sayEl.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(top, Math.min(bottom - h, y)))}px)`;
+      sayEl.style.setProperty('--tip', Math.max(16, Math.min(w - 16, p.x - x)).toFixed(0) + 'px');
+      sayEl.classList.toggle('under', under);
+      return true;
+    };
+    const name = id === W.star() ? W.starName() : '';
+    sayEl.innerHTML = `${name ? `<b>${name}<span class="sr">:</span></b> ` : '<span class="sr">A cell: </span>'}${line}`;
+    sayEl.classList.remove('hidden');
+    if (!place()) return hush();
+    const follow = () => {
+      if (!place()) return hush();
+      chat.f = requestAnimationFrame(follow);
+    };
+    if (!D.set.calm) chat.f = requestAnimationFrame(follow);
+    chat.t = setTimeout(hush, 4200);
+  }
+
+  // ---------- a new gene, up close ----------
+  // The first time a chapter's gene turns up: into the lucky cell, before and after. A tap skips it.
+  function geneZoom(rep) {
+    const g = [...rep.gained, ...rep.got].find(
+        (x) => PIC(`gene_${x.gene}_a`) && PIC(`gene_${x.gene}_b`) && !D.talk['gene_' + x.gene],
+      ),
+      el = $('zoom');
+    if (!g || S.over || S.eventKey) return false;
+    D.talk['gene_' + g.gene] = 1;
+    save();
+    const p = W.screenOf(g.id) || { x: innerWidth / 2, y: innerHeight / 2 };
+    el.style.setProperty('--x', p.x + 'px');
+    el.style.setProperty('--y', p.y + 'px');
+    el.innerHTML = `${banner(`gene_${g.gene}_a`, `gene_${g.gene}_b`)}<p>${T(`[${g.gene}]`)} <b>${GENES[g.gene].name}</b>, seen from inside the cell</p>`;
+    el.classList.remove('hidden');
+    const t = setTimeout(() => morph(el), D.set.calm ? 0 : 1100),
+      end = setTimeout(shut, D.set.calm ? 2500 : 3900);
+    function shut() {
+      clearTimeout(t);
+      clearTimeout(end);
+      el.classList.add('hidden');
+      el.onclick = null;
+    }
+    el.onclick = shut;
+    return true;
+  }
 
   // ---------- panels ----------
   $('muteBtn').onclick = () => {
@@ -595,8 +887,19 @@
     if (b && b.isConnected && b.focus) b.focus({ preventScroll: true });
   }
   document.addEventListener('click', (e) => {
-    const f = e.target.closest('[data-fig]');
+    const f = e.target.closest('[data-fig]'),
+      b = e.target.closest('[data-ba]');
     if (f) openScope(f.dataset.fig);
+    const dive = e.target.closest('.dive');
+    if (dive) dive.classList.add('still'); // a tap ends the long zoom
+    // a gene from the Field guide: the cell before it had the gene, morphing into the cell that has it
+    if (b) {
+      const k = `gene_${b.dataset.ba}_`,
+        old = b.parentElement.querySelector('.pic');
+      if (old) return old.remove();
+      b.insertAdjacentHTML('afterend', banner(k + 'a', k + 'b'));
+      setTimeout(() => morph(b.parentElement), D.set.calm ? 0 : 700);
+    }
   });
 
   // ---------- a turn ----------
@@ -643,8 +946,13 @@
             : 'light',
     );
     if (rep.gained.length) award('first');
+    hush();
     if (S.over) later(S.over === 'win' ? eraWin : eraLose, 1700);
     else if (S.eventKey) later(eventCard, 1000);
+    else {
+      overhear(rep);
+      later(() => geneZoom(rep), 900);
+    }
   }
   function eventCard() {
     const e = EVENTS[S.eventKey];
@@ -652,7 +960,7 @@
     SND.sfx('event');
     haptic('heavy');
     show(
-      `<div class="hero" style="background:#c2582c">${iconSVG(e.icon, 46, '#fff')}</div><h2>${e.title}</h2><p>${e.text}</p><div class="choices">${['a', 'b'].map((k) => `<button class="choice" data-c="${k}"><b>${e[k].label}</b><span>${e[k].note}</span></button>`).join('')}</div>`,
+      `${banner('', 'event_' + S.eventKey) || `<div class="hero" style="background:#c2582c">${iconSVG(e.icon, 46, '#fff')}</div>`}<h2>${e.title}</h2>${TWISTS[S.eventKey] ? says('murmur', TWISTS[S.eventKey], 'inset') : ''}<p>${e.text}</p><div class="choices">${['a', 'b'].map((k) => `<button class="choice" data-c="${k}"><b>${e[k].label}</b><span>${e[k].note}</span></button>`).join('')}</div>`,
     );
     document.querySelectorAll('[data-c]').forEach(
       (b) =>
@@ -671,7 +979,10 @@
           show(
             `<h2>${e[b.dataset.c].label}</h2><p>${r.text}</p><div class="fact"><h3>In real life</h3>${e.learn}</div><button class="ok" id="go">Carry on</button>`,
           );
-          on('go', hide);
+          on('go', () => {
+            hide();
+            overhear({ event: 1, got: [], gained: [] });
+          });
         }),
     );
   }
@@ -687,6 +998,8 @@
     const lab =
       !daily && mode.lab && mode.lab.ch === i && mode.lab.ok != null ? { ok: mode.lab.ok } : null;
     bot = { mem: AGENT.fresh(), log: [], acts: [] };
+    hush();
+    chat = { R: ENG.makeRng((seed ^ 0x5bd1e995) >>> 0), last: -1, used: new Set() };
     S = ENG.startChapter(i, ENG.makeRng(seed), {
       traits: mode.traits || [],
       diff: mode.diff || D.set.diff,
@@ -733,9 +1046,11 @@
     SND.era('title', 'lab');
     SND.setTension(0.25);
   }
+  // A chapter: opening, gossip and rumor, the lab, the simulation, the outcome, the cliffhanger.
   function begin(i) {
     if (mode.type === 'daily' || (mode.lab && mode.lab.ch === i)) return eraIntro(i);
-    experiment(i);
+    if (D.talk[CH[i].key]) experiment(i);
+    else gossip(i, () => experiment(i));
   }
   const pickCard = (list, f) =>
     document
@@ -743,18 +1058,26 @@
       .forEach((b) => (b.onclick = () => f(list[+b.dataset.o], b)));
   const optList = (l) =>
     `<div class="choices ${l[0][3] ? 'moves2' : ''}">${l.map((o, i) => `<button class="choice" data-o="${i}">${o[3] ? `<i class="ic">${iconSVG(OPT_ICON[o[0]] || 'phage', 24, '#fff')}</i>` : ''}<b>${o[0]}</b>${o[3] ? `<span>${o[3]}</span>` : ''}</button>`).join('')}</div>`;
-  // The first visit is the phage-era dilemma. Coming back alternates with the classic experiment, and the dilemma returns
-  // with other conditions, so the answer can't simply be remembered.
+  // The first visit is the classic experiment that settles the chapter's rumor. Coming back brings the phage-era dilemma,
+  // and after that they take turns with other conditions, so the answer can't simply be remembered.
   function experiment(i) {
     const k = CH[i].key,
       n = D.lab.seen[k] || 0,
-      c = n % 2,
+      had = logged(k),
+      c = !had.includes(1) ? 1 : !had.includes(0) ? 0 : n % 2 ? 0 : 1,
       L = caseOf(k, c),
       R = ENG.makeRng((Math.random() * 4294967296) >>> 0),
-      w = c ? (n >> 1) % 2 : D.lab.last[k] == null ? +(R() < 0.5) : 1 - D.lab.last[k],
+      w = c
+        ? had.includes(1)
+          ? (n >> 1) % 2
+          : 0
+        : D.lab.last[k] == null
+          ? +(R() < 0.5)
+          : 1 - D.lab.last[k],
       v = L.v[w],
       opts = ENG.shuffle([...v.opts], R),
-      sub = `<div class="sub">${iconSVG('flask', 17, '#7a4fd0')} Phage era ${i + 1} of ${CH.length}${c ? ', a classic experiment' : ''}</div>`;
+      sub = `<div class="sub">${iconSVG('flask', 17, '#7a4fd0')} Chapter ${i + 1} of ${CH.length}, the lab</div>`,
+      q = CHAPTERS[i];
     toLab();
     const skip = D.lab.found[k]
       ? '<button class="quiet" id="skip">Skip the lab this time</button>'
@@ -773,9 +1096,10 @@
       });
     };
     show(
-      `${sub}<h2>${CASE[k].era}</h2>${figure(L.fig)}<p>${c ? `You have been here before. This time, repeat a famous experiment: <b>${L.title}</b>` : L.concept}</p><button class="ok" id="go">${c ? 'Set it up' : 'What should we test?'}</button>${skip}`,
+      `${sub}<h2>${had.length ? CASE[k].era : 'Is the rumor true?'}</h2><div class="rumor"><small>${had.length ? 'You already checked this rumor:' : 'The cells say:'}</small><q>${q.rumor}</q>${had.length ? `<p><b>${q.verdict}</b> ${q.truth}</p>` : ''}</div>${figure(L.fig, 'slim')}<p>${had.length ? (c ? `This time, repeat a famous experiment: <b>${L.title}</b>` : L.concept) : q.link}</p><button class="ok" id="go">${c ? 'Set up the experiment' : 'What should we test?'}</button>${skip}<button class="quiet" id="gs">Hear the gossip again</button>`,
       { lab: true, close: title },
     );
+    on('gs', () => gossip(i, () => experiment(i)));
     on('go', decide);
     on('skip', () => {
       mode.lab = { ch: i, ok: null };
@@ -803,7 +1127,7 @@
       head = `<div class="sub">${iconSVG('flask', 17, '#7a4fd0')} The result</div><h2>${ok ? 'Your hypothesis holds up' : 'The result disagrees'}</h2><p class="sub">You said: ${o[0]}</p>${L.res ? figure(L.res, 'slim') : ''}`;
     const gain = ok
       ? `<div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(LAB[k].edge)} You also get an extra branch to choose from if you win.</span></div>`
-      : `<div class="goalbox">${iconSVG('atp', 24, '#8a5d00')}<span>Your first try at this era starts with 1 less energy. Being wrong is how most experiments end, and it still taught you something.</span></div>`;
+      : `<div class="goalbox">${iconSVG('atp', 24, '#8a5d00')}<span>Your first try at this chapter starts with 1 less energy. Being wrong is how most experiments end, and it still taught you something.</span></div>`;
     const done = `<div class="logged">${iconSVG('check', 18, '#13694f')} Logged in your notebook</div><div class="fact"><h3>${L.name}</h3>${T(L.found)}<small class="src">${L.src}</small></div>${gain}<button class="ok" id="go">On to the simulation</button>`;
     if (ok) {
       show(head + bars + done, { lab: true, close: title });
@@ -837,7 +1161,7 @@
   function prologue() {
     toLab();
     show(
-      `<div class="sub">Your first day in the lab</div><h2>How does evolution work?</h2>${figure('tree', 'slim')}<p>You can't watch cells evolve for 4 billion years. But you can watch <b>phages</b>, the viruses of bacteria. They evolve in days, and they follow the same rules.</p><p>In each of eight eras you will <b>choose a strategy</b> for a phage and see if it holds up. Then you <b>use what you learned</b> to steer a family of cells through a simulation of life's history.</p><div class="fact"><h3>${iconSVG('phage', 19, '#7a4fd0')} Meet Dr. Phage-Bot, your research agent</h3>It watches your simulations, explains what is going on and keeps your notebook. The decisions are yours.</div><button class="ok" id="go">Start the first experiment</button>`,
+      `<div class="sub">Your first day in the lab</div><h2>How does evolution work?</h2>${banner('', 'first_day') || figure('tree', 'slim')}<p>You can't watch cells evolve for 4 billion years. But you can watch <b>phages</b>, the viruses of bacteria. They evolve in days, and they follow the same rules.</p><p>The story has eight chapters. In each one you <b>overhear a rumor</b> among cells, <b>test it</b> in a phage experiment, and <b>use what you learned</b> to steer a family of cells through a simulation of life's history.</p><div class="fact"><h3>${face('bot', 'big')} Meet Dr. Phage-Bot, your research agent</h3>It watches your simulations, explains what is going on and keeps your notebook. The decisions are yours.</div><button class="ok" id="go">Start Chapter 1</button>`,
       { lab: true, close: title },
     );
     on('go', () => begin(0));
@@ -875,14 +1199,14 @@
     const c = CH[i],
       n =
         mode.type === 'daily'
-          ? `Era ${mode.plan.eras.indexOf(i) + 1} of 3`
-          : `Simulation ${i + 1} of ${CH.length}`,
+          ? `Chapter ${mode.plan.eras.indexOf(i) + 1} of 3`
+          : `Chapter ${i + 1} of ${CH.length}`,
       lb =
         mode.type !== 'daily' && D.lab.found[c.key]
           ? `<p class="fromlab">${iconSVG('flask', 18, '#7a4fd0')}<span>${theCase(c.key).link}</span></p>`
           : '';
     show(
-      `<div class="hero" style="background:${GCOL[c.need]}">${iconSVG(ERA_ICON[c.key], 48, '#fff')}</div><div class="sub">${n}, ${c.era.charAt(0).toLowerCase() + c.era.slice(1)}</div><h2>${c.title}</h2><p>${T(STORY[c.key].intro)}</p>${T(lb)}<div class="goalbox">${iconSVG('target', 24, '#8a5d00')}<span>${T(STORY[c.key].goal)}. End with at least <b>${c.win} ${c.hosts ? (c.hostKind === 'plant' ? 'plants' : 'giants') : 'cells'}</b> that have it.${c.hosts ? '' : " Broken cells don't count."}</span></div>${needRow(c)}<button class="ok" id="go">Start</button>`,
+      `${banner(`ch${i + 1}_open`, `ch${i + 1}_danger`) || `<div class="hero" style="background:${GCOL[c.need]}">${iconSVG(ERA_ICON[c.key], 48, '#fff')}</div>`}<div class="sub">${n}, ${c.era.charAt(0).toLowerCase() + c.era.slice(1)}</div><h2>${c.title}</h2><p>${T(STORY[c.key].intro)}</p>${T(lb)}<div class="goalbox">${iconSVG('target', 24, '#8a5d00')}<span>${T(STORY[c.key].goal)}. End with at least <b>${c.win} ${c.hosts ? (c.hostKind === 'plant' ? 'plants' : 'giants') : 'cells'}</b> that have it.${c.hosts ? '' : " Broken cells don't count."}</span></div>${needRow(c)}<button class="ok" id="go">Start</button>`,
     );
     on('go', hide);
   }
@@ -930,12 +1254,12 @@
           ? mode.ribbon.length === 3
           : true;
     show(
-      `<div class="hero" style="background:${GCOL[c.need]}">${iconSVG(c.need, 48, '#fff')}</div><h2>${st.win}</h2>${starRow(r.stars, 38, true)}<p><b>${r.score} points</b>${r.isBest ? ', your best for this era' : ''}</p>${promo}<div class="fact"><h3>In real life</h3>${st.fact}</div><button class="ok" id="nx">${last ? (mode.type === 'story' ? 'Treat the patient' : mode.type === 'daily' ? 'See your result' : 'Done') : 'Next era'}</button><button class="quiet" id="rp">How your gene spread</button>`,
+      `${banner(`ch${ci + 1}_danger`, `ch${ci + 1}_win`) || `<div class="hero" style="background:${GCOL[c.need]}">${iconSVG(c.need, 48, '#fff')}</div>`}<h2>${st.win}</h2>${starRow(r.stars, 38, true)}<p><b>${r.score} points</b>${r.isBest ? ', your best for this chapter' : ''}</p>${promo}${verdict(ci)}<div class="fact"><h3>In real life</h3>${st.fact}</div><button class="ok" id="nx">${last ? (mode.type === 'story' ? 'Go on' : mode.type === 'daily' ? 'See your result' : 'Done') : 'Go on'}</button><button class="quiet" id="rp">How your gene spread</button>`,
     );
     for (let i = 0; i < r.stars; i++) setTimeout(() => SND.sfx('star', i), 1500 + i * 300);
     on('rp', () => report(() => eraWinAgain()));
     const next = () => {
-      if (mode.type === 'story') last ? plan() : branch();
+      if (mode.type === 'story') cliffhanger(ci, last ? plan : branch);
       else if (mode.type === 'daily') last ? dailyEnd() : begin(mode.plan.eras[mode.ribbon.length]);
       else {
         title();
@@ -950,8 +1274,9 @@
       on('nx', next);
     }
   }
-  // Between eras the family splits, and you follow one branch.
+  // Between chapters the family splits, and you follow one branch.
   function branch() {
+    toLab();
     const next = ci + 1,
       bonus = !!(mode.lab && mode.lab.ch === ci && mode.lab.ok),
       offer = ENG.traitOffer(mode.traits, Math.random, bonus ? 4 : 3);
@@ -971,7 +1296,7 @@
       `<div class="hero" style="background:#24597d">${iconSVG('lineage', 48, '#fff')}</div><h2>Your family splits up</h2><p>Over millions of years, different branches became good at different things. <b>Which branch do you follow?</b></p>${bonus ? '<p class="sub">Your supported hypothesis earned you a fourth choice.</p>' : ''}<div class="choices">${offer
         .map((k) => {
           const t = TRAITS[k];
-          return `<button class="choice" data-t="${k}"><b>${t.name}</b><span class="up">+ ${t.up}</span><span class="down">− ${t.down}</span><i>${t.real}</i></button>`;
+          return `<button class="choice" data-t="${k}"><b>${t.name}</b><span class="up">+ ${chap(t.up)}</span><span class="down">− ${chap(t.down)}</span><i>${t.real}</i></button>`;
         })
         .join('')}</div>`,
     );
@@ -995,7 +1320,7 @@
     const k = haveCount(),
       easier = losses >= 2 && S.diff !== 'easy';
     show(
-      `<div class="hero" style="background:#7a8791">${iconSVG('dead', 46, '#fff')}</div><h2>Your lineage died out</h2><p>${T(st.lose)}${k ? ` You had ${k} and needed ${c.win}.` : ''}</p><div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(st.tip)}</span></div><div class="fact"><h3>In real life</h3>Almost every species that ever lived has died out. Everything alive today comes from the few that made it.</div><button class="ok red" id="rt">Try this era again</button>${easier ? '<button class="quiet" id="ez">Try again on Explorer (easier)</button>' : ''}<button class="quiet" id="rp">What happened?</button>`,
+      `${banner(`ch${ci + 1}_danger`, `ch${ci + 1}_loss`) || `<div class="hero" style="background:#7a8791">${iconSVG('dead', 46, '#fff')}</div>`}<h2>Your lineage died out</h2><p>${T(st.lose)}${k ? ` You had ${k} and needed ${c.win}.` : ''}</p><div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(st.tip)}</span></div>${verdict(ci)}<div class="fact"><h3>In real life</h3>Almost every species that ever lived has died out. Everything alive today comes from the few that made it.</div><button class="ok red" id="rt">Try this chapter again</button>${easier ? '<button class="quiet" id="ez">Try again on Explorer (easier)</button>' : ''}<button class="quiet" id="rp">What happened?</button>`,
     );
     const html = $('pop').innerHTML,
       wire = () => {
@@ -1023,12 +1348,12 @@
     const r = AGENT.RANKS[D.rank];
     if (!r) return '';
     const L = [];
-    if (p.done < r.done) L.push(`solve ${plural(r.done - p.done, 'more era')}`);
+    if (p.done < r.done) L.push(`solve ${plural(r.done - p.done, 'more chapter')}`);
     if (p.supported < (r.supported || 0))
       L.push(
         `get ${plural(r.supported - p.supported, 'more supported hypothesis').replace('hypothesiss', 'hypotheses')}`,
       );
-    if (p.three < (r.three || 0)) L.push('earn 3 stars in any era');
+    if (p.three < (r.three || 0)) L.push('earn 3 stars in any chapter');
     return `${RANK_TEXT[r.id]}. ${cap(L.join(', '))}.`;
   }
   function finale() {
@@ -1039,7 +1364,7 @@
     save();
     const p = AGENT.progress(ENG, D),
       nx = needs(p);
-    show(`<div class="sub">8 puzzles, 4 billion years</div><h2>Your research is complete</h2>${D.rank ? `<div class="promo">${emblem(D.rank - 1, 64)}<span><small>You are now a</small><b>${RANK_TEXT[AGENT.RANKS[D.rank - 1].id]}</b></span></div>` : ''}<div class="dna">${CH.map((c) => geneBadge(c.need, 38)).join('')}</div>${starRow(Math.round(total / CH.length), 34, true)}<p><b>${mode.score} points</b> and ${total} of ${CH.length * 3} stars on ${DIFF[mode.diff].name}. ${p.supported} of ${CH.length} hypotheses supported.</p>
+    show(`<div class="sub">8 puzzles, 4 billion years</div><h2>Your research is complete</h2>${ending()}${D.rank ? `<div class="promo">${emblem(D.rank - 1, 64)}<span><small>You are now a</small><b>${RANK_TEXT[AGENT.RANKS[D.rank - 1].id]}</b></span></div>` : ''}<div class="dna">${CH.map((c) => geneBadge(c.need, 38)).join('')}</div>${starRow(Math.round(total / CH.length), 34, true)}<p><b>${mode.score} points</b> and ${total} of ${CH.length * 3} stars on ${DIFF[mode.diff].name}. ${p.supported} of ${CH.length} hypotheses supported.</p>
   <p>You never picked a single gene. Each one came from a <b>random mistake</b> or from <b>sharing</b>, and nature decided which cells lived.</p><div class="fact"><h3>That is evolution</h3>Phages, first cells, plants and hospital germs all follow the same rule. You learned it from the smallest of them, and used it to help a patient.</div>${nx ? `<p class="sub">Next rank: ${nx}</p>` : ''}
   ${mode.traits.length ? `<p class="sub">Your branch: ${mode.traits.map((t) => TRAITS[t].name).join(', ')}</p>` : ''}<button class="ok" id="hm">Back to the start</button><button class="quiet" id="pf">Open my credentials</button><button class="quiet" id="sh">Copy my result</button>${inApp ? '' : '<button class="quiet" id="jn">Help build this game</button>'}`);
     on('jn', () => {
@@ -1057,6 +1382,12 @@
           link(),
       ),
     );
+  }
+  // From your hand to the guest that stayed: one long zoom, if the four pictures are there. Then Pip has the last word.
+  function ending() {
+    const l = D.set.calm ? ['you_4'] : ['you_1', 'you_2', 'you_3', 'you_4'],
+      all = l.every(PIC);
+    return `${all ? `<figure class="pic dive ${D.set.calm ? 'still' : ''}">${l.map((n, i) => img(n).replace('<img', `<img style="--i:${i}"`)).join('')}</figure>` : ''}${says('pip', `${STILL_HERE.line} <small>${STILL_HERE.text}</small>`, 'inset')}`;
   }
   const link = (query = '') =>
     inApp || !/^https?:/.test(location.protocol) || !/github\.io$/.test(location.hostname)
@@ -1098,7 +1429,7 @@
       plan = ENG.dailyPlan(date),
       b = D.daily && D.daily.date === date ? D.daily : null;
     show(
-      `<div class="hero" style="background:#24597d">${iconSVG('cal', 46, '#fff')}</div><h2>Daily challenge</h2><p>Three eras, one life. Everyone who plays today gets the same eras, traits and luck.</p><div class="dna">${plan.eras.map((i) => `<span class="sub">${geneBadge(CH[i].need, 34)}<br>${CH[i].title}</span>`).join('')}</div><div class="fact"><h3>Today's branch</h3>${plan.traits.map((t) => `<b>${TRAITS[t].name}:</b> ${TRAITS[t].up.toLowerCase()}, but ${TRAITS[t].down.toLowerCase()}.`).join('<br>')}</div>${b ? `<p>Your best today: <b>${b.score} points</b></p>` : ''}<button class="ok" id="go">${b ? 'Play again' : 'Play'}</button>`,
+      `${banner('', 'daily') || `<div class="hero" style="background:#24597d">${iconSVG('cal', 46, '#fff')}</div>`}<h2>Daily challenge</h2><p>Three chapters, one life. Everyone who plays today gets the same chapters, traits and luck.</p><div class="dna">${plan.eras.map((i) => `<span class="sub">${geneBadge(CH[i].need, 34)}<br>${CH[i].title}</span>`).join('')}</div><div class="fact"><h3>Today's branch</h3>${plan.traits.map((t) => `<b>${TRAITS[t].name}:</b> ${chap(TRAITS[t].up.toLowerCase())}, but ${chap(TRAITS[t].down.toLowerCase())}.`).join('<br>')}</div>${b ? `<p>Your best today: <b>${b.score} points</b></p>` : ''}<button class="ok" id="go">${b ? 'Play again' : 'Play'}</button>`,
       { close() {} },
     );
     on('go', () => {
@@ -1129,7 +1460,7 @@
       )
       .join(' | ');
     show(
-      `<div class="hero" style="background:${won ? '#1b8a72' : '#7a8791'}">${iconSVG(won ? 'trophy' : 'dead', 46, '#fff')}</div><h2>${won ? 'All three eras survived!' : `You made it through ${plural(mode.ribbon.length, 'era')}`}</h2><p style="font-size:1.5rem;margin:.3rem"><b>${mode.score} points</b></p><p class="sub">${best && old ? 'A new best for today. ' : ''}A new challenge arrives at midnight.</p>${won ? '' : `<div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(STORY[CH[ci].key].tip)}</span></div>`}<button class="ok" id="sh">Copy result</button><button class="quiet" id="ag">Play again</button><button class="quiet" id="hm">Back to the start</button>`,
+      `<div class="hero" style="background:${won ? '#1b8a72' : '#7a8791'}">${iconSVG(won ? 'trophy' : 'dead', 46, '#fff')}</div><h2>${won ? 'All three chapters survived!' : `You made it through ${plural(mode.ribbon.length, 'chapter')}`}</h2><p style="font-size:1.5rem;margin:.3rem"><b>${mode.score} points</b></p><p class="sub">${best && old ? 'A new best for today. ' : ''}A new challenge arrives at midnight.</p>${won ? '' : `<div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(STORY[CH[ci].key].tip)}</span></div>`}<button class="ok" id="sh">Copy result</button><button class="quiet" id="ag">Play again</button><button class="quiet" id="hm">Back to the start</button>`,
     );
     on('sh', () =>
       copy(`Primordial daily ${mode.date}\n${marks}\n${mode.score} points` + link('?daily')),
@@ -1153,7 +1484,7 @@
     show(
       `<h2>How your gene is spreading</h2><p class="sub">${T(`When the share of ${who} with [${c.need}] changes, you are watching evolution happen.`)}</p><div class="legend"><span><i style="background:#4a545b"></i>All ${who}</span><span><i style="background:#2a78d6"></i>${who[0].toUpperCase() + who.slice(1)} with the ${GENES[c.need].name}</span></div><div class="chart" id="chart"></div>
   <details><summary>Show as a table</summary><table><tr><th>Turn</th><th>All</th><th>With gene</th><th>Share</th></tr>${h.map((p) => `<tr><td>${p.gen}</td><td>${p[A]}</td><td>${p[B]}</td><td>${p[A] ? Math.round((p[B] / p[A]) * 100) : 0}%</td></tr>`).join('')}</table></details>
-  <div class="fact"><h3>So far this era</h3>${plural(s.born, 'copy', 'copies')} made, ${s.broke} came out broken, ${plural(s.gained, 'lucky mistake')}, ${plural(s.got, 'gene')} shared. Nature took ${s.died}, viruses took ${s.virus}.</div>${mode.traits && mode.traits.length ? `<div class="fact"><h3>Your branch</h3>${mode.traits.map((t) => `<b>${TRAITS[t].name}:</b> ${TRAITS[t].up}. ${TRAITS[t].down}.`).join('<br>')}</div>` : ''}`,
+  <div class="fact"><h3>So far this chapter</h3>${plural(s.born, 'copy', 'copies')} made, ${s.broke} came out broken, ${plural(s.gained, 'lucky mistake')}, ${plural(s.got, 'gene')} shared. Nature took ${s.died}, viruses took ${s.virus}.</div>${mode.traits && mode.traits.length ? `<div class="fact"><h3>Your branch</h3>${mode.traits.map((t) => `<b>${TRAITS[t].name}:</b> ${chap(TRAITS[t].up)}. ${chap(TRAITS[t].down)}.`).join('<br>')}</div>` : ''}`,
       { wide: true, close: back || (() => {}) },
     );
     drawChart($('chart'), h, A, B, c, who);
@@ -1224,7 +1555,7 @@
     };
     const kids = S.cells.filter((q) => q.parent === x.id).length,
       el = $('inspect');
-    el.innerHTML = `<h3>Cell ${x.id}</h3><small>${x.gen ? `${plural(x.gen, 'division')} from a founder` : 'A founder of this colony'}, ${kids ? plural(kids, 'living daughter') : 'no living daughters'}</small>${x.bad ? '<small style="color:#a03434"><b>Broken copy.</b> Its genes don\'t work, so it doesn\'t count. Its copies are broken too.</small>' : ''}<ul>${[...x.g].map((g) => `<li>${geneBadge(g, 24)}<span>${GENES[g].name}<small>${x.how[g] ? `${x.how[g].turn ? `new on turn ${x.how[g].turn}: ` : ''}${by[x.how[g].by]}` : 'inherited from earlier eras'}</small></span></li>`).join('') || '<li>No special genes yet</li>'}</ul>`;
+    el.innerHTML = `<h3>Cell ${x.id}</h3><small>${x.gen ? `${plural(x.gen, 'division')} from a founder` : 'A founder of this colony'}, ${kids ? plural(kids, 'living daughter') : 'no living daughters'}</small>${x.bad ? '<small style="color:#a03434"><b>Broken copy.</b> Its genes don\'t work, so it doesn\'t count. Its copies are broken too.</small>' : ''}<ul>${[...x.g].map((g) => `<li>${geneBadge(g, 24)}<span>${GENES[g].name}<small>${x.how[g] ? `${x.how[g].turn ? `new on turn ${x.how[g].turn}: ` : ''}${by[x.how[g].by]}` : 'inherited from earlier chapters'}</small></span></li>`).join('') || '<li>No special genes yet</li>'}</ul>`;
     el.classList.remove('hidden');
     const r = el.getBoundingClientRect();
     el.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, px + 18)) + 'px';
@@ -1237,7 +1568,7 @@
   const TABS = {
     play: [
       'How to play',
-      () => `<p>You are a scientist. Before each era you <b>test an idea on phages</b>. Then you use the result in a simulation, where you guide a <b>family of cells</b>. Nature removes cells that lack one gene. Get that gene, spread it, and end the era with enough healthy cells that carry it.</p>
+      () => `<p>You are a scientist. In each chapter you overhear a rumor and <b>test it on phages</b>. Then you use the result in a simulation, where you guide a <b>family of cells</b>. Nature removes cells that lack one gene. Get that gene, spread it, and end the chapter with enough healthy cells that carry it.</p>
    ${[
      [
        'grow',
@@ -1267,7 +1598,7 @@
        'flask',
        '#24597d',
        'The lab',
-       'A supported hypothesis gives you an advantage in that era and an extra branch afterwards. An unsupported one costs 1 energy on your first try.',
+       'A supported hypothesis gives you an advantage in that chapter and an extra branch afterwards. An unsupported one costs 1 energy on your first try.',
      ],
      [
        'phage',
@@ -1299,7 +1630,7 @@
           .join('')}</div>`,
     ],
     eras: [
-      'Eras',
+      'Chapters',
       () =>
         CH.map((c) =>
           entry(
@@ -1322,7 +1653,9 @@
               f ? g : 'lock',
               f ? GCOL[g] : null,
               f ? cap(GENES[g].name) : 'Not found yet',
-              f ? `Stands for: ${GENES[g].real}.` : 'Keep playing to discover this one.',
+              f
+                ? `Stands for: ${GENES[g].real}.${PIC(`gene_${g}_a`) && PIC(`gene_${g}_b`) ? ` <button class="ba" data-ba="${g}">Before and after</button>` : ''}`
+                : 'Keep playing to discover this one.',
             );
           })
           .join(''),
@@ -1398,12 +1731,7 @@
         );
       })
       .join('') ||
-    entry(
-      'lock',
-      null,
-      'Not discovered yet',
-      `Phage era ${CH.indexOf(c) + 1}: ${CASE[c.key].era}.`,
-    );
+    entry('lock', null, 'Not discovered yet', `Chapter ${CH.indexOf(c) + 1}: ${CASE[c.key].era}.`);
   // ---------- researcher credentials: badges, notebook, awards ----------
   const PAGES = {
     ranks: [
@@ -1414,7 +1742,7 @@
           meter = (n, h, t) =>
             `<div class="goalrow"><span>${n}</span><b>${Math.min(h, t)} of ${t}</b><i><u style="width:${Math.min(1, h / t) * 100}%"></u></i></div>`;
         return `<div class="promo big">${emblem(Math.max(0, D.rank - 1), 86, D.rank > 0)}<span><small>${D.rank ? 'Your rank' : 'No rank yet'}</small><b>${D.rank ? RANK_TEXT[AGENT.RANKS[D.rank - 1].id] : 'New to the lab'}</b></span></div>
-    ${nx ? `<div class="fact"><h3>Next: ${RANK_TEXT[nx.id]}</h3>${meter('Eras solved', p.done, nx.done)}${nx.supported ? meter('Hypotheses supported', p.supported, nx.supported) : ''}${nx.three ? meter('Eras with 3 stars', p.three, nx.three) : ''}<small class="src">An era is solved when you have won it and logged its phage discovery.</small></div>` : '<div class="fact"><h3>You reached the top</h3>There is no higher rank. Try Extinction, or teach someone else.</div>'}
+    ${nx ? `<div class="fact"><h3>Next: ${RANK_TEXT[nx.id]}</h3>${meter('Chapters solved', p.done, nx.done)}${nx.supported ? meter('Hypotheses supported', p.supported, nx.supported) : ''}${nx.three ? meter('Eras with 3 stars', p.three, nx.three) : ''}<small class="src">An era is solved when you have won it and logged its phage discovery.</small></div>` : '<div class="fact"><h3>You reached the top</h3>There is no higher rank. Try Extinction, or teach someone else.</div>'}
     <div class="ranks">${AGENT.RANKS.map((r, i) => `<div class="${i < D.rank ? 'got' : ''} ${i === D.rank ? 'next' : ''}">${emblem(i, 58, i < D.rank)}<b>${RANK_TEXT[r.id]}</b><small>${i < D.rank ? 'Earned' : `Solve ${plural(r.done, 'era')}${r.supported ? `, ${r.supported} supported hypotheses, one 3-star era` : ''}`}</small></div>`).join('')}</div>`;
       },
     ],
@@ -1466,7 +1794,7 @@
   function joinIn(back) {
     show(
       `<h2>Help build Primordial</h2><p>This game is free and open source. You can help make it better, even if you don't write code.</p>
-  <div class="fact"><h3>Pick what suits you</h3><b>Players:</b> tell us what broke or felt confusing.<br><b>Biologists:</b> check an era against its study.<br><b>Artists:</b> redraw a picture that has a mistake in it.<br><b>Teachers:</b> make a sentence easier to read.<br><b>Coders:</b> take a small starter task.</div>
+  <div class="fact"><h3>Pick what suits you</h3><b>Players:</b> tell us what broke or felt confusing.<br><b>Biologists:</b> check a chapter against its study.<br><b>Artists:</b> redraw a picture that has a mistake in it.<br><b>Teachers:</b> make a sentence easier to read.<br><b>Coders:</b> take a small starter task.</div>
   <p>Our project page:<br><b class="addr">${REPO}</b></p><button class="ok" id="gc">Copy the address</button><p class="sub">Paste it into your browser. To take part you need a GitHub account, which is for ages 13 and up.</p>`,
       { wide: true, close: back || (() => {}) },
     );
@@ -1476,7 +1804,7 @@
     const s = D.set;
     show(
       `<h2>Settings</h2><label class="set">Music<input type="range" id="vm" min="0" max="1" step=".05" value="${s.music}" aria-valuetext="${pct(s.music)}"><span class="vol" aria-hidden="true">${pct(s.music)}</span></label><label class="set">Sound effects<input type="range" id="vs" min="0" max="1" step=".05" value="${s.sfx}" aria-valuetext="${pct(s.sfx)}"><span class="vol" aria-hidden="true">${pct(s.sfx)}</span></label>
-  <label class="set"><span>Calm mode<small>No screen shake or camera drift</small></span><input type="checkbox" id="calm" ${s.calm ? 'checked' : ''}></label><label class="set"><span>Open every era<small>Handy for teachers</small></span><input type="checkbox" id="open" ${s.open ? 'checked' : ''}></label>
+  <label class="set"><span>Calm mode<small>No screen shake or camera drift</small></span><input type="checkbox" id="calm" ${s.calm ? 'checked' : ''}></label><label class="set"><span>Open every chapter<small>Handy for teachers</small></span><input type="checkbox" id="open" ${s.open ? 'checked' : ''}></label>
   <div class="set" style="display:block">Difficulty for new games<div class="seg">${Object.entries(
     DIFF,
   )
@@ -1552,7 +1880,7 @@
     if (!S || mode.type === 'title' || busy || S.over || S.eventKey) return;
     const again = () => pauseMenu();
     show(
-      `<h2>${CH[ci].title}</h2><p class="sub">${mode.type === 'daily' ? 'Daily challenge' : DIFF[S.diff].name}, turn ${S.gen} of ${CH[ci].gens}</p><div class="choices"><button class="choice" id="m1"><b>Field guide</b><span>How to play, eras, genes and sources</span></button><button class="choice" id="m6"><b>Researcher credentials</b><span>Badges, notebook and awards</span></button><button class="choice" id="m2"><b>Settings</b><span>Sound, calm mode, difficulty</span></button>${mode.type === 'daily' ? '' : '<button class="choice" id="m3"><b>Restart this era</b><span>Your stars, ranks and notebook are safe</span></button>'}${fsOk ? `<button class="choice" id="m5"><b>${document.fullscreenElement || document.webkitFullscreenElement ? 'Leave full screen' : 'Full screen'}</b></button>` : ''}<button class="choice" id="m4"><b>Quit to title</b><span>${mode.type === 'story' ? 'You can continue from the start of this era' : 'This attempt will not be saved'}</span></button></div>`,
+      `<h2>${CH[ci].title}</h2><p class="sub">${mode.type === 'daily' ? 'Daily challenge' : DIFF[S.diff].name}, turn ${S.gen} of ${CH[ci].gens}</p><div class="choices"><button class="choice" id="m1"><b>Field guide</b><span>How to play, chapters, genes and sources</span></button><button class="choice" id="m6"><b>Researcher credentials</b><span>Badges, notebook and awards</span></button><button class="choice" id="m2"><b>Settings</b><span>Sound, calm mode, difficulty</span></button>${mode.type === 'daily' ? '' : '<button class="choice" id="m3"><b>Restart this chapter</b><span>Your stars, ranks and notebook are safe</span></button>'}${fsOk ? `<button class="choice" id="m5"><b>${document.fullscreenElement || document.webkitFullscreenElement ? 'Leave full screen' : 'Full screen'}</b></button>` : ''}<button class="choice" id="m4"><b>Quit to title</b><span>${mode.type === 'story' ? 'You can continue from the start of this chapter' : 'This attempt will not be saved'}</span></button></div>`,
       { close() {} },
     );
     on('m1', () => guide('play', again));
@@ -1612,17 +1940,38 @@
         }),
     );
   }
+  // The whole story from left to right. Chapters nobody has reached yet stay dark.
   function eraSelect() {
+    const open = (i) => D.set.open || i <= D.reach || !!D.best[CH[i].key],
+      at = Math.max(
+        0,
+        ...CH.map((_, i) => (open(i) && (D.reach >= i || D.best[CH[i].key]) ? i : 0)),
+      );
     show(
-      `<h2>Eras</h2><p class="sub">Replay any era you have reached and go for 3 stars. No branch traits here.</p><div class="eras">${CH.map(
+      `<h2>Eight chapters</h2><p class="sub">Replay any chapter you have reached and go for 3 stars. No branch traits here.</p><div class="journey" tabindex="-1"><ol class="${PIC('map') ? 'painted' : ''}" ${PIC('map') ? `style="background-image:url(${PIC('map')})"` : ''}>${CH.map(
         (c, i) => {
-          const un = D.set.open || i <= D.reach || D.best[c.key],
+          const un = open(i),
             b = D.best[c.key];
-          return `<button class="era" data-e="${i}" ${un ? '' : 'disabled'}><span>${un ? geneBadge(c.need, 30) : iconSVG('lock', 26, '#5e5a4c')}</span><span><b>${c.title}</b><small>${b ? `${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)} ${b.score}` : un ? c.era : 'Reach it in the story'}</small></span></button>`;
+          return `<li class="${un ? '' : 'dark'}" data-w="${c.key}"><button class="stop" data-e="${i}" ${un ? '' : 'disabled'}><i>${un ? iconSVG(ERA_ICON[c.key], 30, '#fff') : iconSVG('lock', 24, '#7f97a3')}</i><small>Chapter ${i + 1}</small><b>${c.title}</b><small>${b ? `<span role="img" aria-label="${b.stars} of 3 stars">${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)}</span> ${b.score}` : un ? CHAPTERS[i].sub : 'Reach it in the story'}</small></button></li>`;
         },
-      ).join('')}</div>`,
+      ).join('')}</ol></div>`,
       { wide: true, close() {} },
     );
+    const road = document.querySelector('.journey'),
+      stops = [...road.querySelectorAll('[data-e]:not(:disabled)')],
+      go = (b, soft) =>
+        road.scrollTo({
+          left: b.parentElement.offsetLeft - road.clientWidth / 2 + b.offsetWidth / 2,
+          behavior: soft && !D.set.calm ? 'smooth' : 'auto',
+        });
+    go(stops.find((b) => +b.dataset.e === at) || stops[0]);
+    stops.forEach((b, i) => {
+      b.onfocus = () => go(b, true);
+      b.onkeydown = (e) => {
+        const n = { ArrowRight: stops[i + 1], ArrowLeft: stops[i - 1] }[e.key];
+        if (n) n.focus({ preventScroll: true });
+      };
+    });
     document.querySelectorAll('[data-e]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -1637,11 +1986,15 @@
     timers++;
     busy = false;
     hide();
+    hush();
+    scene = null;
+    $('scene').classList.add('hidden');
+    $('zoom').classList.add('hidden');
     hideInspect();
     mode = { type: 'title' };
     closeScope();
     $('vig').classList.remove('risk');
-    document.body.classList.remove('in-lab');
+    document.body.classList.remove('in-lab', 'in-story');
     document.body.classList.add('at-title');
     closeDrawer(true);
     const demo = ENG.startChapter(0, ENG.makeRng(5), { noEvents: true });
@@ -1661,7 +2014,7 @@
     $('title').classList.remove('hidden');
     $('title').innerHTML =
       `<header><h1>Primordial</h1><p class="tag">Test ideas on phages. Solve 4 billion years of evolution.</p></header><nav class="menu">${r ? `<button class="ok" id="tc">Continue<small>${CH[r.ch].title}, ${DIFF[r.diff].name}</small></button>` : ''}
-   <button class="${r ? 'tile' : 'ok'}" id="tn">${r ? iconSVG('play', 22, '#fff') + 'New story' : 'Enter the lab'}</button><button class="tile" id="td">${iconSVG('cal', 22, '#fff')}Daily</button><button class="tile" id="te">${iconSVG('lineage', 22, '#fff')}Eras</button><button class="tile" id="tg">${iconSVG('book', 22, '#fff')}Field guide</button><button class="tile" id="tt">${D.rank ? emblem(D.rank - 1, 24) : iconSVG('trophy', 22, '#fff')}Credentials</button><button class="tile" id="ts">${iconSVG('sound', 22, '#fff')}Settings</button>${r ? '' : `<button class="tile" id="tf">${iconSVG('target', 22, '#fff')}Difficulty</button>`}${inApp ? '' : '<button class="quiet" id="tj">Free and open source. Help build it</button>'}</nav>`;
+   <button class="${r ? 'tile' : 'ok'}" id="tn">${r ? iconSVG('play', 22, '#fff') + 'New story' : 'Enter the lab'}</button><button class="tile" id="td">${iconSVG('cal', 22, '#fff')}Daily</button><button class="tile" id="te">${iconSVG('lineage', 22, '#fff')}Chapters</button><button class="tile" id="tg">${iconSVG('book', 22, '#fff')}Field guide</button><button class="tile" id="tt">${D.rank ? emblem(D.rank - 1, 24) : iconSVG('trophy', 22, '#fff')}Credentials</button><button class="tile" id="ts">${iconSVG('sound', 22, '#fff')}Settings</button>${r ? '' : `<button class="tile" id="tf">${iconSVG('target', 22, '#fff')}Difficulty</button>`}${inApp ? '' : '<button class="quiet" id="tj">Free and open source. Help build it</button>'}</nav>`;
     on('tc', () => {
       mode = {
         type: 'story',
@@ -1702,6 +2055,21 @@
       }
       return;
     }
+    if (scene) {
+      const b = [...$('scene').querySelectorAll('button')];
+      if (k === 'escape') endScene();
+      else if (k === 'arrowright') stepScene();
+      else if (k === 'm') $('muteBtn').click();
+      else if ((k === ' ' || k === 'enter') && !b.includes(document.activeElement)) {
+        e.preventDefault();
+        stepScene();
+      } else if (k === 'tab') {
+        e.preventDefault();
+        b[(b.indexOf(document.activeElement) + 1) % b.length].focus();
+      }
+      return;
+    }
+    if (!$('zoom').classList.contains('hidden')) $('zoom').click();
     if (k === 'escape') {
       if (!open && !docked() && !$('drawer').classList.contains('hidden')) closeDrawer();
       else open ? closeCard() : pauseMenu();

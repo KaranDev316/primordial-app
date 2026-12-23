@@ -76,7 +76,7 @@ The first run is also the first time the Swift code is compiled. If it fails, op
 3. Open the invite on your phone and install Primordial.
 
 Before submitting, check that:
-- it plays smoothly through all 8 eras, with sound
+- it plays smoothly through all 8 chapters, with sound
 - it works in airplane mode
 - the haptics fire when you win a gene and when cells die.
 
@@ -96,7 +96,7 @@ This is the main risk for an app whose game runs in a web view. In the Resolutio
 - it uses native haptics and full-screen presentation
 - it has no links outside the app.
 
-If they still refuse, the next steps are to add more native features (Game Center achievements for each era, native sound) or to port the scenes to SpriteKit or SceneKit.
+If they still refuse, the next steps are to add more native features (Game Center achievements for each chapter, native sound) or to port the scenes to SpriteKit or SceneKit.
 
 ## Updating the game later
 

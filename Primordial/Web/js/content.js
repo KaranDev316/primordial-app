@@ -403,7 +403,7 @@ const OPT_ICON = {
   'One final champion': 'trophy',
 };
 // ---------- the eight phage eras ----------
-// Each era opens with one of these dilemmas. The two versions change the conditions, and often the answer with them.
+// Coming back to a chapter brings one of these dilemmas. The two versions change the conditions, and often the answer with them.
 // opts: [strategy, holds up?, why not, what it means, icon]. LAB below holds a classic experiment for a second visit.
 const CASE = {
   soup: {
@@ -877,7 +877,7 @@ const CASE = {
     ],
   },
 };
-// ---------- classic experiments, one per era, for the second visit ----------
+// ---------- classic experiments, one per chapter, for the first visit: they test the chapter's rumor ----------
 // right answers never change; the question, the order of the answers and the exact numbers do.
 // bars: [label, value, wobble]. The numbers are made up to show the published pattern, and the game says so.
 const LAB = {
@@ -1567,6 +1567,10 @@ const GLOSSARY = [
 ];
 const HONEST = [
   [
+    "Cells don't gossip",
+    'Real cells have no faces, no names and no opinions. But they do send signals: many bacteria release small molecules, notice how many others are around, and act together. Biologists call it quorum sensing.',
+  ],
+  [
     'A turn is not one generation',
     'Each turn stands for a huge stretch of time. Real new genes can take millions of years.',
   ],
@@ -1588,11 +1592,11 @@ const HONEST = [
   ],
   [
     'The pictures are illustrations',
-    'They were made with an AI image generator, so sizes, colors and details are often off. Tap one to see what it gets wrong.',
+    'They were made with an AI image generator, so sizes, colors and details are often off. Tap a lab picture to see what it gets wrong. In the story pictures, real cells would be far smaller than the sand grains.',
   ],
   [
     'Phages are a model, not the ancestor',
-    'The phage eras happen in the lab. The simulations are about the history of life, and phages are not its hero. Scientists study phages because they evolve in days, and the same rules apply to all life.',
+    'The phage experiments happen in the lab. The simulations are about the history of life, and phages are not its hero. Scientists study phages because they evolve in days, and the same rules apply to all life.',
   ],
   [
     'Dr. Phage-Bot is not an AI',
@@ -1644,12 +1648,12 @@ const TROPHIES = {
   first: ['First spark', 'Get a new gene from a copying mistake'],
   luca: ["Everyone's ancestor", 'Win The Great Swap'],
   story: ['Four billion years', 'Finish the whole story'],
-  stars3: ['Thriving', 'Earn 3 stars in any era'],
-  allstars: ['Dynasty', 'Earn 3 stars in every era'],
-  noshare: ['Self-made', 'Win an era with neighbors without sharing once'],
+  stars3: ['Thriving', 'Earn 3 stars in any chapter'],
+  allstars: ['Dynasty', 'Earn 3 stars in every chapter'],
+  noshare: ['Self-made', 'Win a chapter with neighbors without sharing once'],
   brink: ['Back from the brink', 'Win after dropping to 2 cells or fewer'],
   fixed: ['Everybody has it', 'Win with the gene in every single cell (20 or more)'],
-  hard: ['Mass-extinction proof', 'Win any era on Extinction'],
+  hard: ['Mass-extinction proof', 'Win any chapter on Extinction'],
   memory: ['Grudge holder', 'Learn to recognise a virus'],
   daily: ['Daily dose', 'Finish a daily challenge'],
   plan: ['Evolution on your side', "Find a treatment that resistance can't beat"],

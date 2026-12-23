@@ -1,5 +1,5 @@
 name: Idea
-description: A new feature, era, dilemma, translation or classroom use
+description: A new feature, chapter, dilemma, translation or classroom use
 labels: [enhancement]
 body:
   - type: textarea
