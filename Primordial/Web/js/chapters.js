@@ -130,6 +130,11 @@ const PICS = {
     'Thin tubes link the orange cells to the teal ones. Points of light travel through them, and the teal cells glow.',
   ch2_loss:
     'Pale teal cells lie cooked and stiff on the dark sea floor. The orange cells by the glowing chimneys are unharmed.',
+  ch2_next:
+    'Pip and a few pale cells rise from the dark toward pale light and round, layered stones in shallow water.',
+  ch3_world: 'A calm, green, shallow sea with round, layered stone mounds on pale, rippled sand.',
+  ch3_open:
+    'Dot and Dash, still joined, float over layered stone mounds. Pale specks drift around them, always in pairs.',
 };
 
 // lines: the gossip, one after the other. rumor: what the cells believe. link: how the lab test checks it.

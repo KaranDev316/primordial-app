@@ -62,6 +62,9 @@ const EXTRA = [
     'ch2_danger',
     'ch2_win',
     'ch2_loss',
+    'ch2_next',
+    'ch3_open',
+    'ch3_world',
   ].map((f) => `assets/images/${f}.webp`),
 ];
 const FILES = [...CORE, ...EXTRA];
