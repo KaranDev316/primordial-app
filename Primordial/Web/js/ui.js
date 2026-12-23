@@ -1469,7 +1469,7 @@
   function settings(back) {
     const s = D.set;
     show(
-      `<h2>Settings</h2><label class="set">Music<input type="range" id="vm" min="0" max="1" step=".05" value="${s.music}"></label><label class="set">Sound effects<input type="range" id="vs" min="0" max="1" step=".05" value="${s.sfx}"></label>
+      `<h2>Settings</h2><label class="set">Music<input type="range" id="vm" min="0" max="1" step=".05" value="${s.music}" aria-valuetext="${pct(s.music)}"><span class="vol" aria-hidden="true">${pct(s.music)}</span></label><label class="set">Sound effects<input type="range" id="vs" min="0" max="1" step=".05" value="${s.sfx}" aria-valuetext="${pct(s.sfx)}"><span class="vol" aria-hidden="true">${pct(s.sfx)}</span></label>
   <label class="set"><span>Calm mode<small>No screen shake or camera drift</small></span><input type="checkbox" id="calm" ${s.calm ? 'checked' : ''}></label><label class="set"><span>Open every era<small>Handy for teachers</small></span><input type="checkbox" id="open" ${s.open ? 'checked' : ''}></label>
   <div class="set" style="display:block">Difficulty for new games<div class="seg">${Object.entries(
     DIFF,
@@ -1482,12 +1482,18 @@
   <button class="quiet" id="wipe">Erase my progress</button><p class="sub">Progress is stored only on this device. Nothing is sent anywhere.</p>${inApp ? '' : '<button class="quiet" id="jn">Help build this game</button>'}`,
       { wide: true, close: back || (() => {}) },
     );
+    const showVol = (el) => {
+      el.setAttribute('aria-valuetext', pct(+el.value));
+      el.nextElementSibling.textContent = pct(+el.value);
+    };
     $('vm').oninput = (e) => {
+      showVol(e.target);
       s.music = +e.target.value;
       SND.setVol('music', s.music);
       save();
     };
     $('vs').oninput = (e) => {
+      showVol(e.target);
       s.sfx = +e.target.value;
       SND.setVol('sfx', s.sfx);
       save();
