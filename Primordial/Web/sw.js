@@ -64,6 +64,7 @@ const EXTRA = [
     'ch2_loss',
     'ch2_next',
     'ch3_open',
+    'ch3_win',
     'ch3_world',
   ].map((f) => `assets/images/${f}.webp`),
 ];

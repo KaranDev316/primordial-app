@@ -135,6 +135,8 @@ const PICS = {
   ch3_world: 'A calm, green, shallow sea with round, layered stone mounds on pale, rippled sand.',
   ch3_open:
     'Dot and Dash, still joined, float over layered stone mounds. Pale specks drift around them, always in pairs.',
+  ch3_win:
+    'Dot and Dash glow green inside and are full of small bright green specks. The cells around them glow too.',
 };
 
 // lines: the gossip, one after the other. rumor: what the cells believe. link: how the lab test checks it.
