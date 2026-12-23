@@ -1357,6 +1357,14 @@
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const entry = (ic, col, h, p, sub) =>
     `<div class="entry"><div class="coin ${col ? '' : 'off'}" style="background:${col}">${iconSVG(ic, 25, '#fff')}</div><div><h3>${h}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}<p>${p}</p></div></div>`;
+  // Choosing a tab draws the card again. Keep the row where it was and the focus on the chosen tab.
+  function keepTab(b, draw) {
+    const sx = b.parentNode.scrollLeft;
+    draw();
+    $('pop').style.animation = 'none';
+    document.querySelector('.tabs').scrollLeft = sx;
+    document.querySelector(`[data-tab="${b.dataset.tab}"]`).focus({ preventScroll: true });
+  }
   function guide(tab = 'play', back) {
     show(
       `<h2>Field guide</h2><div class="tabs" role="tablist">${Object.entries(TABS)
@@ -1371,10 +1379,7 @@
       (b) =>
         (b.onclick = () => {
           SND.sfx('tap');
-          const sx = b.parentNode.scrollLeft;
-          guide(b.dataset.tab, back);
-          $('pop').style.animation = 'none';
-          document.querySelector('.tabs').scrollLeft = sx;
+          keepTab(b, () => guide(b.dataset.tab, back));
         }),
     );
   }
@@ -1440,8 +1445,7 @@
       (b) =>
         (b.onclick = () => {
           SND.sfx('tap');
-          profile(b.dataset.tab, back);
-          $('pop').style.animation = 'none';
+          keepTab(b, () => profile(b.dataset.tab, back));
         }),
     );
   }
