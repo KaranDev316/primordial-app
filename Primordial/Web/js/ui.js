@@ -730,7 +730,7 @@
     document.body.classList.add('in-lab');
     $('vig').classList.remove('risk');
     W.lab();
-    SND.era('title');
+    SND.era('title', 'lab');
     SND.setTension(0.25);
   }
   function begin(i) {

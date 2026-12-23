@@ -10,21 +10,25 @@ const js = (f) => fs.readFileSync(path.join(__dirname, '../Primordial/Web/js', f
 const E = require('../Primordial/Web/js/engine.js');
 
 function player() {
-  const oscs = [];
+  const oscs = [],
+    noises = [];
   let now = 0,
     pump;
   const num = (v, what) => assert.ok(Number.isFinite(v), `${what} got ${v}`);
-  const param = (value = 0) => ({
+  const param = (value = 0, loud = false) => ({
     _v: value,
+    loud, // a volume that nobody has set yet
     sets: [],
     get value() {
       return this._v;
     },
     set value(v) {
       num(v, 'value');
+      this.loud = false;
       this._v = v;
     },
     setValueAtTime(v, t) {
+      assert.ok(!this.loud || t <= now, 'a note is at full volume until it starts, which clicks');
       (num(v, 'setValueAtTime'), num(t, 'time'));
       this.sets.push([v, t]);
       this._v = v;
@@ -53,6 +57,7 @@ function player() {
     },
     stop(t) {
       num(t, 'stop');
+      this.t1 = t;
       assert.ok(t > this.t0, 'a note stops before it starts');
     },
     ...extra,
@@ -64,12 +69,16 @@ function player() {
     get currentTime() {
       return now;
     }
-    createGain = () => node({ gain: param(1) });
+    createGain = () => node({ gain: param(1, true) });
     createStereoPanner = () => node({ pan: param() });
     createBiquadFilter = () => node({ frequency: param(350), Q: param(1) });
     createDelay = () => node({ delayTime: param() });
     createConvolver = () => node();
-    createBufferSource = () => node();
+    createBufferSource = () => {
+      const s = node();
+      noises.push(s);
+      return s;
+    };
     createBuffer = (n, len) => ({ getChannelData: () => new Float32Array(len) });
     createDynamicsCompressor = () =>
       node({
@@ -97,6 +106,7 @@ function player() {
   return {
     SND: window.SND,
     oscs,
+    noises,
     run(seconds) {
       for (const end = now + seconds; now < end; now += 0.1) pump();
     },
@@ -133,6 +143,26 @@ test('every sound the game asks for exists and plays in every era', () => {
     }
     for (const i of [0, 1, 2]) p.SND.SFX.star(1, i);
   }
+});
+
+test('every place has its own background, and leaving a place stops it', () => {
+  for (const key of [...eras, 'lab']) {
+    const p = player(),
+      place = p.SND.PLACE[key];
+    assert.ok(place, `${key} has no background sound`);
+    for (const name of Object.keys(place.spots))
+      assert.ok(p.SND.SPOT[name], `${key} uses "${name}", which doesn't exist`);
+    if (key === 'lab') p.SND.era('title', 'lab');
+    else p.SND.era(key);
+    for (const tension of [0, 1]) {
+      p.SND.setTension(tension);
+      p.run(90);
+    }
+    const running = p.noises.filter((n) => n.loop && n.t1 === undefined).length;
+    assert.equal(running, place.bed.length, `${key}: an old background is still running`);
+  }
+  const p = player();
+  for (const name of Object.keys(p.SND.SPOT)) p.SND.SPOT[name](1);
 });
 
 test('winning ends on a major chord in every era', () => {

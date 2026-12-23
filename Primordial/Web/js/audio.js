@@ -1,7 +1,8 @@
 // ===================== SOUND =====================
 // Everything you hear is synthesised live with Web Audio: no samples, no downloads.
 // Each era has its own scale, tempo and instruments. The score is generated bar by bar and
-// thickens as danger rises (setTension). Sound effects are tuned to the era's scale.
+// thickens as danger rises (setTension). Sound effects are tuned to the era's scale. Quiet background
+// sounds (PLACE) say where you are: the sea, a hot vent, open land, or inside a sick person.
 (function (root) {
   'use strict';
   const AC = root.AudioContext || root.webkitAudioContext;
@@ -152,6 +153,7 @@
     ducks,
     song,
     fx,
+    air,
     verb,
     echo,
     noiseBuf,
@@ -164,7 +166,10 @@
     step = 0,
     bar = 0,
     nextT = 0,
-    motifs = [[], []];
+    motifs = [[], []],
+    place = 'title',
+    bed = [],
+    nextSpot = {};
 
   function build() {
     ctx = new AC();
@@ -217,7 +222,7 @@
     ef.connect(fb);
     fb.connect(echo);
     ef.connect(comp);
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate); // long enough that you can't hear it loop
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // music: song (fades when the era changes) > ducks (dips under big effects) > volume
@@ -226,6 +231,7 @@
     ducks = makeBus(musicVol);
     song = makeBus(ducks);
     fx = makeBus(end, vol.sfx * 0.8);
+    enterPlace();
   }
 
   // A bus has three lanes: dry, reverb and echo. Fading or ducking a bus moves all three together.
@@ -250,6 +256,7 @@
   function out(bus, t, peak, a, d, { pan = 0, wet = 0, ec = 0, hold = 0 } = {}) {
     const g = ctx.createGain();
     if (bus === song) peak *= cfg.level;
+    g.gain.value = 0.0001; // silent until t. Without this, a note can click at full volume just before it fades in.
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + a);
     if (hold) g.gain.setValueAtTime(Math.max(0.0002, peak), t + a + hold);
@@ -298,6 +305,7 @@
       mg = ctx.createGain(),
       c = ctx.createOscillator();
     m.frequency.value = f * ratio;
+    mg.gain.value = 0;
     mg.gain.setValueAtTime(f * index, t);
     mg.gain.exponentialRampToValueAtTime(1, t + dur * 0.6);
     m.connect(mg);
@@ -538,14 +546,203 @@
     const sp = 60 / cfg.bpm / 4;
     if (nextT < ctx.currentTime - 0.2) nextT = ctx.currentTime + 0.05; // tab was asleep: skip ahead, do not machine-gun
     while (nextT < ctx.currentTime + 0.16) {
-      if (vol.music > 0) tick16(step, nextT + (step % 2 ? sp * 0.06 : 0), sp);
+      if (vol.music > 0) {
+        tick16(step, nextT + (step % 2 ? sp * 0.06 : 0), sp);
+        if (PLACE[place].heart) heart(step, nextT);
+      }
       nextT += sp;
       if (++step === 16) {
         step = 0;
         bar++;
       }
     }
+    if (vol.music > 0) playSpots();
   }
+  // ---------- background sounds ----------
+  // bed: layers of filtered noise that never stop. Each is [filter, Hz, Q, loudness, seconds per swell,
+  // how much louder it gets at full danger, pan].
+  // spots: small one-off sounds, with the usual number of seconds between them. Danger makes them come faster.
+  const AIR = 2.6; // how loud the background is: about 12 dB under the music
+  const SEA = [
+    ['lowpass', 520, 0.4, 0.07, 9, 0, -0.3],
+    ['bandpass', 950, 0.6, 0.03, 13, 0, 0.4],
+  ];
+  const PLACE = {
+    title: { bed: SEA, spots: { bubbles: 6 } },
+    lab: { bed: [['bandpass', 420, 0.8, 0.08, 17, 0, 0]], spots: { glass: 9, bubbles: 11 } },
+    soup: { bed: SEA, spots: { bubbles: 4 } },
+    // hot vents: a rumble, and a hiss that grows as the water comes to a boil
+    swap: {
+      bed: [
+        ['lowpass', 420, 1.5, 0.09, 7, 0.6, 0],
+        ['bandpass', 1700, 0.7, 0.012, 5, 3, 0.3],
+      ],
+      spots: { gloop: 3, crackle: 4 },
+    },
+    // lightning is one of nature's few other ways to make nitrogen usable
+    nitro: { bed: SEA, spots: { bubbles: 5, thunder: 26 } },
+    // the bubbles are the oxygen
+    oxygen: { bed: SEA, spots: { fizz: 3, bubbles: 9 } },
+    merger: { bed: [['lowpass', 520, 0.6, 0.1, 12, 0, 0]], spots: { gloop: 4, bubbles: 10 } },
+    together: { bed: SEA, spots: { bubbles: 6, swish: 9 } },
+    // wind and a trickle of water, and no birds or insects: there weren't any yet
+    land: {
+      bed: [
+        ['bandpass', 480, 1.1, 0.11, 8, 0.3, -0.4],
+        ['bandpass', 820, 1.6, 0.05, 5, 0.6, 0.5],
+      ],
+      spots: { trickle: 4 },
+    },
+    // inside a sick person: blood flow, and a heartbeat that keeps time with the music
+    today: { bed: [['lowpass', 480, 0.8, 0.08, 6, 0.4, 0]], spots: {}, heart: true },
+    finale: {
+      bed: [
+        ['lowpass', 700, 0.4, 0.09, 8, 0, -0.3],
+        ['bandpass', 1300, 0.5, 0.03, 8, 0, 0.3],
+      ],
+      spots: { bubbles: 9 },
+    },
+  };
+  function drip(t, from, to, dur, v, o) {
+    const w = osc('sine', from, t, dur + 0.05, out(air, t, v, 0.004, dur, o));
+    w.frequency.exponentialRampToValueAtTime(to, t + dur * 0.8);
+  }
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const SPOT = {
+    bubbles(t) {
+      const pan = rand(-0.8, 0.8);
+      for (let i = 0, n = 2 + Math.floor(rand(0, 4)); i < n; i++) {
+        const f = rand(380, 900);
+        drip(t + i * rand(0.07, 0.13), f, f * 1.7, 0.09, rand(0.05, 0.1), { pan, wet: 0.4 });
+      }
+    },
+    gloop(t) {
+      const f = rand(190, 280);
+      drip(t, f, f * 2, 0.2, 0.13, { pan: rand(-0.7, 0.7), wet: 0.5 });
+    },
+    fizz(t) {
+      const pan = rand(-0.7, 0.7);
+      for (let i = 0; i < 14; i++) {
+        const f = rand(1300, 2900);
+        drip(t + rand(0, 1.3), f, f * 1.3, 0.04, rand(0.015, 0.04), { pan, wet: 0.3 });
+      }
+    },
+    trickle(t) {
+      const pan = rand(0.1, 0.7);
+      for (let i = 0; i < 9; i++) {
+        const f = rand(600, 1500);
+        drip(t + i * 0.11 + rand(0, 0.08), f, f * 1.25, 0.05, rand(0.02, 0.05), { pan, wet: 0.35 });
+      }
+    },
+    crackle(t) {
+      const pan = rand(-0.7, 0.7);
+      for (let i = 0; i < 6; i++) {
+        const q = t + rand(0, 0.5);
+        noise(
+          q,
+          0.05,
+          filt('bandpass', rand(1400, 3200), 2, out(air, q, 0.16, 0.002, 0.03, { pan })),
+        );
+      }
+    },
+    thunder(t) {
+      const lp = filt(
+        'lowpass',
+        600,
+        0.6,
+        out(air, t, 0.2, 0.5, 4, { pan: rand(-0.6, 0.6), wet: 0.6 }),
+      );
+      lp.frequency.setValueAtTime(600, t);
+      lp.frequency.exponentialRampToValueAtTime(180, t + 4);
+      noise(t, 4.6, lp);
+    },
+    // something big swims past
+    swish(t) {
+      const bp = filt(
+        'bandpass',
+        300,
+        1.2,
+        out(air, t, 0.24, 0.8, 1.1, { pan: rand(-0.7, 0.7), wet: 0.4 }),
+      );
+      bp.frequency.setValueAtTime(300, t);
+      bp.frequency.linearRampToValueAtTime(800, t + 0.8);
+      bp.frequency.linearRampToValueAtTime(280, t + 1.8);
+      noise(t, 2, bp);
+    },
+    glass(t) {
+      const f = mtof(note(pick([0, 2, 4, 7]), 3));
+      fm(t, f, 2.76, 0.6, 0.9, out(air, t, 0.035, 0.002, 0.8, { pan: rand(-0.6, 0.6), wet: 0.7 }));
+    },
+  };
+  // lub-dub, plus a push of blood. Twice a bar when it's calm, four times when it isn't.
+  function heart(s, t) {
+    if (s % (tension > 0.55 ? 4 : 8)) return;
+    for (const [d, f, v] of [
+      [0, 170, 0.15],
+      [0.17, 215, 0.1],
+    ]) {
+      const w = osc(
+        'triangle',
+        f * 1.6,
+        t + d,
+        0.16,
+        out(air, t + d, v, 0.006, 0.12, { wet: 0.2 }),
+      );
+      w.frequency.exponentialRampToValueAtTime(f, t + d + 0.06);
+    }
+    noise(t, 0.5, filt('bandpass', 520, 0.8, out(air, t + 0.02, 0.06, 0.09, 0.32)));
+  }
+  function enterPlace() {
+    const t = ctx.currentTime,
+      old = air,
+      oldBed = bed;
+    if (old) {
+      for (const k of LANES) old[k].gain.setTargetAtTime(0, t, 0.5);
+      for (const l of oldBed) l.nodes.forEach((n) => n.stop(t + 3));
+      setTimeout(() => LANES.forEach((k) => old[k].disconnect()), 3500);
+    }
+    air = makeBus(ducks, 0);
+    for (const k of LANES) air[k].gain.setTargetAtTime(AIR, t, 0.9);
+    bed = PLACE[place].bed.map(([type, f, q, v, every, hot, pan]) => {
+      const level = ctx.createGain(),
+        swell = ctx.createGain(),
+        src = ctx.createBufferSource(),
+        lfo = ctx.createOscillator(),
+        depth = ctx.createGain();
+      let o = swell;
+      if (ctx.createStereoPanner) {
+        o = ctx.createStereoPanner();
+        o.pan.value = pan;
+        swell.connect(o);
+      }
+      o.connect(air.dry);
+      src.buffer = noiseBuf;
+      src.loop = true;
+      src.connect(filt(type, f, q, level));
+      level.gain.value = v * (1 + hot * tension);
+      level.connect(swell);
+      swell.gain.value = 0.7; // swells between 0.4 and 1
+      depth.gain.value = 0.3;
+      lfo.frequency.value = 1 / every;
+      lfo.connect(depth);
+      depth.connect(swell.gain);
+      src.start(t, rand(0, 5));
+      lfo.start(t);
+      return { nodes: [src, lfo], level, v, hot };
+    });
+    nextSpot = {};
+    for (const [k, every] of Object.entries(PLACE[place].spots))
+      nextSpot[k] = t + rand(0.3, 1) * every;
+  }
+  function playSpots() {
+    const t = ctx.currentTime;
+    for (const [k, every] of Object.entries(PLACE[place].spots)) {
+      if (t < nextSpot[k]) continue;
+      SPOT[k](t + 0.02);
+      nextSpot[k] = t + (every * rand(0.5, 1.5)) / (1 + tension);
+    }
+  }
+
   // dip the music under a big effect: hold it down, then bring it back by `time`
   function duck(amount = 0.45, time = 0.9, hold = 0.04) {
     const t = ctx.currentTime;
@@ -802,6 +999,8 @@
     ok: !!AC,
     SCORE,
     SFX,
+    PLACE,
+    SPOT,
     // must first run inside a tap or key press, because browsers block sound until then
     unlock() {
       if (!AC) return;
@@ -822,8 +1021,14 @@
         SFX[name](ctx.currentTime + 0.005, arg);
       } catch (e) {}
     },
-    era(key) {
-      if (!SCORE[key] || cur === key) return;
+    // starts an era's song and background. The lab plays the title song with its own background.
+    era(key, where = key) {
+      if (!SCORE[key]) return;
+      if (PLACE[where] && place !== where) {
+        place = where;
+        if (ctx) enterPlace();
+      }
+      if (cur === key) return;
       cur = key;
       cfg = SCORE[key];
       step = 0;
@@ -840,6 +1045,9 @@
     },
     setTension(x) {
       tension = Math.max(0, Math.min(1, x));
+      if (ctx)
+        for (const l of bed)
+          l.level.gain.setTargetAtTime(l.v * (1 + l.hot * tension), ctx.currentTime, 0.8);
     },
     setVol(k, v) {
       vol[k] = v;
