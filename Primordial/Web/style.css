@@ -1581,9 +1581,15 @@ h3,
   border: 0;
 }
 .set input[type='range'] {
-  width: 46%;
+  width: 38%;
+  margin-left: auto;
   accent-color: var(--teal);
   height: 30px;
+}
+.set .vol {
+  width: 2.7em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .set input[type='checkbox'] {
   width: 26px;
