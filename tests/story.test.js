@@ -8,8 +8,8 @@ const E = require('../Primordial/Web/js/engine.js');
 const web = path.join(__dirname, '../Primordial/Web'),
   read = (f) => fs.readFileSync(path.join(web, f), 'utf8'),
   img = 'assets/images/';
-const { CAST, PICS, CHAPTERS, TWISTS, STILL_HERE } = vm.runInNewContext(
-    read('js/chapters.js') + ';({CAST,PICS,CHAPTERS,TWISTS,STILL_HERE})',
+const { CAST, PICS, MOTION, CHAPTERS, TWISTS, STILL_HERE } = vm.runInNewContext(
+    read('js/chapters.js') + ';({CAST,PICS,MOTION,CHAPTERS,TWISTS,STILL_HERE})',
   ),
   { MODELS } = vm.runInNewContext(
     `const THREE = new Proxy(class {}, { get: () => class { set() { return this; } } });
@@ -97,6 +97,52 @@ test('every picture in chapters.js exists, is small enough, has alt text and is 
     }
   }
   assert.ok(CORE.includes('js/chapters.js'), 'the game cannot start without the story file');
+});
+
+test('every moving picture has a still version, whole rows of frames, a small file and a place in the offline list', () => {
+  const { EXTRA } = vm.runInNewContext(read('sw.js') + ';({EXTRA})', {
+    self: { addEventListener() {} },
+  });
+  let total = 0;
+  for (const [n, how] of Object.entries(MOTION)) {
+    const f = `assets/motion/${n}.webp`;
+    assert.ok(PICS[n], n + ' moves, but has no still picture');
+    assert.match(how, /^(once|sway|loop)$/, n);
+    if (n.endsWith('_world')) assert.equal(how, 'loop', n);
+    const b = fs.readFileSync(path.join(web, f)),
+      [w, h] = size(b),
+      cell = n.startsWith('cast_') ? w / 5 : (w / 5) * (9 / 16),
+      kb = b.length / 1024;
+    total += kb;
+    assert.ok(Number.isInteger(w / 5) && Math.abs(h / cell - Math.round(h / cell)) < 0.01, f);
+    assert.ok(w <= 4096 && h <= 4096, f + ' is too big for some phones');
+    assert.ok(kb <= (n.startsWith('cast_') ? 120 : 640), `${f}: ${kb.toFixed(0)} KB`);
+    assert.ok(
+      EXTRA.indexOf(f) > EXTRA.indexOf(`assets/images/${n}.webp`),
+      f + ' comes after its still',
+    );
+  }
+  assert.ok(total < 10 * 1024, `all moving pictures: ${(total / 1024).toFixed(1)} MB`);
+});
+
+test('moving pictures: never in Calm mode, and they end where they should', () => {
+  const src = read('js/motion.js'),
+    at = vm.runInNewContext(src.match(/function at\([\s\S]*?\n {2}\}/)[0] + ';at', {
+      FPS: 10,
+      Math,
+    });
+  for (const n of [15, 20, 30])
+    for (const how of ['once', 'sway', 'loop'])
+      for (let s = 0; s < 60; s += 0.07) {
+        const f = at(how, n, s);
+        assert.ok(f >= 0 && f <= (how === 'loop' ? n : n - 1), `${how}: frame ${f} of ${n}`);
+      }
+  assert.equal(at('once', 30, 0), 0);
+  assert.ok(Math.abs(at('once', 30, 2.9) - 29) < 1e-9);
+  assert.equal(at('sway', 30, 0), 0);
+  // nothing is loaded before the settings say so
+  assert.match(src, /let on = false/);
+  assert.match(read('js/ui.js'), /MOVE\.calm\(D\.set\.calm\)/);
 });
 
 test('pictures are saved for offline play a few at a time, in order', async () => {
