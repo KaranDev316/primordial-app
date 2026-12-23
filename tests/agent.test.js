@@ -306,3 +306,26 @@ test('every game file is saved for offline play', () => {
   for (const f of files)
     assert.ok(cached.includes(f) || notNeeded.includes(f), f + ' is missing from FILES in sw.js');
 });
+
+test('relative documentation links exist', () => {
+  const root = path.join(__dirname, '..');
+  const docs = ['README.md', 'CONTRIBUTING.md', 'CREDITS.md', 'docs/make-your-own.md'];
+  for (const doc of docs) {
+    const content = fs.readFileSync(path.join(root, doc), 'utf8');
+    const markdown = /\]\(\s*(?:<([^>]+)>|([^)\s]+))(?:\s+[^)]*)?\)/g;
+    const html = /\b(?:src|href)\s*=\s*["']([^"']+)["']/g;
+    const links = [
+      ...Array.from(content.matchAll(markdown), (m) => m[1] || m[2]),
+      ...Array.from(content.matchAll(html), (m) => m[1]),
+    ];
+    for (const link of links) {
+      if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(link)) continue;
+      const target = decodeURIComponent(link.split(/[?#]/)[0]);
+      if (!target) continue;
+      const file = target.startsWith('/')
+        ? path.join(root, target.slice(1))
+        : path.resolve(root, path.dirname(doc), target);
+      assert.ok(fs.existsSync(file), `${doc}: missing link ${link}`);
+    }
+  }
+});
