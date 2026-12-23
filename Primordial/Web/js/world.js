@@ -25,6 +25,7 @@ const W = (function () {
     eraToken = 0,
     sheltered = 0,
     calm = false,
+    resting = false, // a picture hides the scene completely
     lvlNow = 0,
     titleMode = false,
     labMode = false,
@@ -181,11 +182,13 @@ const W = (function () {
 
   // ---------- shaders ----------
   const SKY_V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }';
-  const SKY_F = `precision highp float; varying vec2 vUv; uniform vec3 a,b,c,rayCol,tint; uniform float t,rays,horizon,mixT,aspect,stars,picOn,picAsp; uniform sampler2D pic; uniform vec2 look;
+  const SKY_F = `precision highp float; varying vec2 vUv; uniform vec3 a,b,c,rayCol,tint; uniform float t,rays,horizon,mixT,aspect,stars,picOn,picAsp,movOn; uniform sampler2D pic,mov; uniform vec3 movF; uniform vec2 look;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453); }
+// one frame of the moving layer: how much brighter or darker than the still picture it is
+vec3 fr(vec2 p,float i){ p=clamp(p,vec2(.003,.005),vec2(.997,.995)); return texture2D(mov,vec2((p.x+mod(i,5.))/5.,1.-(floor(i/5.)+1.-p.y)/movF.z)).rgb; }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y)):mix(c,b,smoothstep(0.,horizon,y));
- if(picOn>0.){ vec2 k=aspect>picAsp?vec2(1.,picAsp/aspect):vec2(aspect/picAsp,1.); vec3 q=texture2D(pic,(vUv-.5)*k*.9+.5+clamp(look,-.05,.05)).rgb; col=mix(col,q,picOn); }
+ if(picOn>0.){ vec2 k=aspect>picAsp?vec2(1.,picAsp/aspect):vec2(aspect/picAsp,1.); vec2 w=(vUv-.5)*k*.9+.5+clamp(look,-.05,.05); vec3 q=texture2D(pic,w).rgb; if(movOn>0.) q=clamp(q+(mix(fr(w,floor(movF.x)),fr(w,movF.y),fract(movF.x))-.502)*2.*movOn,0.,1.); col=mix(col,q,picOn); }
  col=mix(col,tint,mixT*(.55+.45*n(vUv*3.+t*.05))*(1.-.35*picOn));
  vec2 p=vec2((vUv.x-.62)*aspect,1.25-y); float ang=atan(p.x,p.y); float r=n(vec2(ang*7.+t*.06,t*.05))*.65+n(vec2(ang*17.-t*.09,3.+length(p)*.6))*.35;
  r=smoothstep(.36,1.12,r)*smoothstep(1.35,.1,length(p)); col+=rayCol*r*rays*(1.-.7*picOn);
@@ -233,10 +236,12 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
   // The chapter's own picture, far behind everything. It already shows the ground, so the drawn ground steps aside.
   let picTok = 0;
   function backdrop(ch) {
+    resting = false;
     const u = sky.material.uniforms,
       tok = ++picTok,
       url = window.PIC && PIC(`ch${ch + 1}_world`);
     u.picOn.value = 0;
+    u.movOn.value = 0;
     if (!url) return;
     new THREE.TextureLoader().load(
       url,
@@ -249,9 +254,31 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
         u.picAsp.value = t.image.width / t.image.height;
         u.picOn.value = 1;
         envGroup.children.forEach((o) => o.userData.ground && (o.visible = false));
+        moving(ch, tok);
       },
       undefined,
       () => {}, // no picture: the drawn scene stays
+    );
+  }
+
+  // The moving layer of the painting: light, smoke and water, looped. Without it the painting stands still.
+  function moving(ch, tok) {
+    const u = sky.material.uniforms,
+      url = window.MOVE && MOVE.url(`ch${ch + 1}_world`);
+    if (!url) return;
+    new THREE.TextureLoader().load(
+      url,
+      (t) => {
+        if (tok !== picTok || !MOVE.url(`ch${ch + 1}_world`)) return t.dispose();
+        t.minFilter = THREE.LinearFilter;
+        t.generateMipmaps = false;
+        if (u.mov.value) u.mov.value.dispose();
+        u.mov.value = t;
+        u.movF.value.z = Math.round((t.image.height * 16 * 5) / (t.image.width * 9));
+        u.movOn.value = 0.001; // fades in with the next frames
+      },
+      undefined,
+      () => {},
     );
   }
 
@@ -291,6 +318,9 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
           stars: { value: 0 },
           pic: { value: null },
           picOn: { value: 0 },
+          mov: { value: null },
+          movOn: { value: 0 },
+          movF: { value: V3(0, 1, 1) }, // frame now, frame next, rows
           picAsp: { value: 16 / 9 },
           look: { value: new THREE.Vector2() },
         },
@@ -1901,7 +1931,7 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!S || !renderer) return;
+    if (!S || !renderer || resting) return;
     const dt = Math.min(100, now - last);
     last = now;
     acc += dt;
@@ -1910,6 +1940,14 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
     U.haze.value.copy(scene.fog.color);
     U.fog.value = scene.fog.density || 0;
     sky.material.uniforms.look.value.set(CAM.yaw * 0.06, -CAM.pitch * 0.06);
+    const mv = sky.material.uniforms;
+    if (mv.movOn.value > 0) {
+      const frames = mv.movF.value.z * 5,
+        f = (t * 10) % frames;
+      mv.movF.value.x = f;
+      mv.movF.value.y = (Math.floor(f) + 1) % frames;
+      mv.movOn.value = calm ? 0 : Math.min(1, mv.movOn.value + dt * 0.001);
+    }
     const c = CH[S.ch],
       flat = c.key === 'land';
     lvlNow = lerp(lvlNow, titleMode ? 0.05 : meterLevel(S), Math.min(1, dt * 0.003));
@@ -2050,6 +2088,9 @@ void main(){ float y=vUv.y; vec3 col=y>horizon?mix(b,a,smoothstep(horizon,1.,y))
     },
     calm(v) {
       calm = v;
+    },
+    rest(v) {
+      resting = v;
     },
     webgl: (() => {
       try {

@@ -20,6 +20,8 @@ The story pictures were made in two ways:
 
 The generated pictures were retouched. In several of them the round nuclei were turned into soft clouds, because bacteria have no nucleus. The "died out" picture of Chapter 1 was darkened by hand. In three pictures the old cell Grudge was replaced by the Grudge from the portrait, because its scars looked like a face. The floating food was removed from the Chapter 1 background, because the game draws it, and the bubbles from two Chapter 3 pictures, because the oxygen makers arrive later. In `ch3_win` the glow and the gene were redrawn.
 
+Those 27 pictures came as short animations, and they also move in the game (`Primordial/Web/assets/motion/`). Every frame got the same retouches as the still picture. `ch3_win` is the exception: it uses the movement of `ch3_open`, because in its own animation the cells looked like cat's eyes and gave off bubbles that would pass for oxygen. The "died out" animation of Chapter 1 grows dark by code. Two animations are cut short: later in Gulp's portrait the food inside looks like red blood cells, and later in `ch2_loss` a curl drifts by that looks like a worm.
+
 Two tools helped. The generated pictures were sharpened with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD 3-Clause, Copyright (c) 2021 Xintao Wang). The hand in `you_1` was rendered from the hand model in [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT, Copyright (c) 2019 Amazon). Neither is part of the game.
 
 The 3D cells, phages, giants, plants and landscapes in the simulation are drawn by code in `Primordial/Web/js/life.js` and `world.js`.

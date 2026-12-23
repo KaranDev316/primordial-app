@@ -79,6 +79,8 @@ tiny: { t: 'Only a few cells are left. What happens to your genes if one more ac
 
 You can add your own picture too. Save it as a WebP file, 1280 by 720 pixels and under 120 KB, in `assets/images/`. Name it after the place it belongs to, for example `ch3_win.webp`. Then add its name in two places: in `PICS` in `chapters.js`, with a description for people who can't see it, and in the picture list in `sw.js`. Any picture you leave out is replaced by the 3D scene.
 
+Some pictures also move. If you replace one of those, take its name out of `MOTION` in `chapters.js`, or the old animation plays on top of your picture.
+
 ### 6. Break it on purpose
 
 In `content.js`, find the first `['Favor the burst', 1,` and change the `1` to `0`. Now neither answer to that question is right. Commit it, then open the **Actions** tab. The test fails, and your broken version is not published. Change it back.

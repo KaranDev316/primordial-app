@@ -285,6 +285,7 @@
     document.body.classList.add('in-lab', 'in-story');
     $('vig').classList.remove('risk');
     W.stage(ch, cast);
+    MOVE.soon(steps.flatMap((q) => [q.line && CAST[q.line[0]].face, q.pic]).filter(Boolean));
     const el = $('scene');
     scene = { steps, i: -1, done };
     el.innerHTML = `<div class="shot" aria-hidden="true"></div><header><span id="scH"></span><button class="quiet" data-skip>Skip</button></header><div class="talk" role="log" aria-live="polite" aria-relevant="additions"></div><footer><span class="dots" aria-hidden="true">${steps.map(() => '<i></i>').join('')}</span><button class="ok" data-next>Next</button></footer>`;
@@ -315,6 +316,12 @@
       shot.dataset.now = q.pic;
       shot.style.setProperty('--now', `url(${PIC(q.pic)})`);
       morph(shot);
+      // the picture covers the whole screen, so the 3D scene behind it can rest
+      const seen = scene;
+      Promise.all([...shot.querySelectorAll('img')].map((x) => x.decode())).then(
+        () => scene && scene === seen && W.rest(true),
+        () => {},
+      );
     }
     if (q.clear) talk.innerHTML = '';
     talk.querySelectorAll(':scope > *').forEach((x) => x.classList.add('old'));
@@ -333,6 +340,7 @@
     $('scene').classList.add('hidden');
     $('scene').innerHTML = '';
     document.body.classList.remove('in-story');
+    W.rest(false);
     d();
   }
   const chapterHead = (i) => `Chapter ${i + 1}: ${CH[i].title}`;
@@ -1806,7 +1814,7 @@
     const s = D.set;
     show(
       `<h2>Settings</h2><label class="set">Music<input type="range" id="vm" min="0" max="1" step=".05" value="${s.music}" aria-valuetext="${pct(s.music)}"><span class="vol" aria-hidden="true">${pct(s.music)}</span></label><label class="set">Sound effects<input type="range" id="vs" min="0" max="1" step=".05" value="${s.sfx}" aria-valuetext="${pct(s.sfx)}"><span class="vol" aria-hidden="true">${pct(s.sfx)}</span></label>
-  <label class="set"><span>Calm mode<small>No screen shake or camera drift</small></span><input type="checkbox" id="calm" ${s.calm ? 'checked' : ''}></label><label class="set"><span>Open every chapter<small>Handy for teachers</small></span><input type="checkbox" id="open" ${s.open ? 'checked' : ''}></label>
+  <label class="set"><span>Calm mode<small>No screen shake, camera drift or moving pictures</small></span><input type="checkbox" id="calm" ${s.calm ? 'checked' : ''}></label><label class="set"><span>Open every chapter<small>Handy for teachers</small></span><input type="checkbox" id="open" ${s.open ? 'checked' : ''}></label>
   <div class="set" style="display:block">Difficulty for new games<div class="seg">${Object.entries(
     DIFF,
   )
@@ -1838,6 +1846,7 @@
     $('calm').onchange = (e) => {
       s.calm = e.target.checked;
       W.calm(s.calm);
+      MOVE.calm(s.calm);
       save();
     };
     $('open').onchange = (e) => {
@@ -2111,6 +2120,7 @@
   SND.setVol('sfx', D.set.sfx);
   SND.setMuted(D.set.muted);
   drawMute();
+  MOVE.calm(D.set.calm);
   W.calm(D.set.calm);
   if (!W.webgl)
     show(

@@ -755,6 +755,38 @@ const CHAPTERS = [
   },
 ];
 
+// Pictures that move: a sheet of small frames in assets/motion/, five to a row, each row 16:9 (portraits: square).
+// once: play it, then sway on the last frames. sway: back and forth. loop: the last frame leads into the first.
+const MOTION = {
+  cast_pip: 'sway',
+  cast_murmur: 'sway',
+  cast_twins: 'sway',
+  cast_grudge: 'sway',
+  cast_ember: 'sway',
+  cast_six: 'sway',
+  cast_mo: 'sway',
+  cast_gulp: 'sway',
+  cast_sprig: 'sway',
+  cast_bot: 'sway',
+  ch1_world: 'loop',
+  ch1_open: 'sway',
+  ch1_gossip: 'once',
+  ch1_danger: 'sway',
+  ch1_win: 'once',
+  ch1_loss: 'once',
+  ch1_next: 'once',
+  ch2_world: 'loop',
+  ch2_open: 'once',
+  ch2_gossip: 'once',
+  ch2_danger: 'once',
+  ch2_win: 'once',
+  ch2_loss: 'sway',
+  ch2_next: 'once',
+  ch3_world: 'loop',
+  ch3_open: 'sway',
+  ch3_win: 'sway',
+};
+
 // What Murmur has to say about each twist, before you decide. Fourteen words at most.
 const TWISTS = {
   meteor: 'Something fell in. It is hot, and it brought minerals. I checked neither.',

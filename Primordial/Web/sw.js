@@ -14,6 +14,7 @@ const CORE = [
   'js/audio.js',
   'js/content.js',
   'js/chapters.js',
+  'js/motion.js',
   'js/life.js',
   'js/world.js',
   'js/ui.js',
@@ -136,6 +137,36 @@ const EXTRA = [
     'you_4',
     'daily',
   ].map((f) => `assets/images/${f}.webp`),
+  // the moving versions come last: every picture also works as a still
+  ...[
+    'cast_murmur',
+    'cast_twins',
+    'cast_grudge',
+    'cast_bot',
+    'ch1_open',
+    'ch1_gossip',
+    'ch1_world',
+    'ch1_danger',
+    'ch1_win',
+    'ch1_loss',
+    'ch1_next',
+    'cast_pip',
+    'cast_ember',
+    'ch2_open',
+    'ch2_gossip',
+    'ch2_world',
+    'ch2_danger',
+    'ch2_win',
+    'ch2_loss',
+    'ch2_next',
+    'ch3_open',
+    'ch3_world',
+    'ch3_win',
+    'cast_mo',
+    'cast_gulp',
+    'cast_sprig',
+    'cast_six',
+  ].map((f) => `assets/motion/${f}.webp`),
 ];
 const FILES = [...CORE, ...EXTRA];
 const save = (c, f, tries = 3) =>
@@ -169,7 +200,8 @@ self.addEventListener('message', (e) => {
   if (e.data !== 'fill') return;
   e.waitUntil(
     caches.open(CACHE).then((c) => {
-      const todo = [...FILES],
+      const net = self.navigator && self.navigator.connection,
+        todo = FILES.filter((f) => !(net && net.saveData && f.startsWith('assets/motion/'))),
         next = () => {
           const f = todo.shift();
           if (!f) return;
