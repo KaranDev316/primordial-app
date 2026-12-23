@@ -1058,10 +1058,10 @@
       ),
     );
   }
-  const link = () =>
+  const link = (query = '') =>
     inApp || !/^https?:/.test(location.protocol) || !/github\.io$/.test(location.hostname)
       ? ''
-      : '\n' + location.origin + location.pathname;
+      : '\n' + location.origin + location.pathname + query;
   function copy(t) {
     const okT = () => toast(iconSVG('check', 24, '#59d99a'), 'Copied', 'Paste it anywhere.');
     const old = () => {
@@ -1131,7 +1131,9 @@
     show(
       `<div class="hero" style="background:${won ? '#1b8a72' : '#7a8791'}">${iconSVG(won ? 'trophy' : 'dead', 46, '#fff')}</div><h2>${won ? 'All three eras survived!' : `You made it through ${plural(mode.ribbon.length, 'era')}`}</h2><p style="font-size:1.5rem;margin:.3rem"><b>${mode.score} points</b></p><p class="sub">${best && old ? 'A new best for today. ' : ''}A new challenge arrives at midnight.</p>${won ? '' : `<div class="goalbox">${iconSVG('bulb', 24, '#8a5d00')}<span>${T(STORY[CH[ci].key].tip)}</span></div>`}<button class="ok" id="sh">Copy result</button><button class="quiet" id="ag">Play again</button><button class="quiet" id="hm">Back to the start</button>`,
     );
-    on('sh', () => copy(`Primordial daily ${mode.date}\n${marks}\n${mode.score} points` + link()));
+    on('sh', () =>
+      copy(`Primordial daily ${mode.date}\n${marks}\n${mode.score} points` + link('?daily')),
+    );
     on('ag', () => {
       title();
       dailyIntro();
@@ -1748,6 +1750,7 @@
     W.init($('cv'), inspect);
     title();
     W.start();
+    if (!inApp && new URLSearchParams(location.search).has('daily')) dailyIntro();
   }
   // Home-screen install and offline play on the web version
   if (!inApp && location.protocol === 'https:' && 'serviceWorker' in navigator)
