@@ -289,3 +289,20 @@ test('every [icon] in the story text exists', () => {
   assert.ok(names.length > 0);
   assert.deepStrictEqual([...new Set(wrong)], [], 'unknown icon names');
 });
+
+test('every game file is saved for offline play', () => {
+  const cached = vm.runInNewContext(read('sw.js') + ';FILES', { self: { addEventListener() {} } }),
+    notNeeded = [
+      'sw.js',
+      'icons/share.jpg',
+      'LICENSE-three.txt',
+      'fonts/OFL-Baloo2.txt',
+      'fonts/OFL-Nunito.txt',
+    ],
+    files = fs
+      .readdirSync(web, { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile() && d.name !== '.DS_Store')
+      .map((d) => path.relative(web, path.join(d.parentPath, d.name)).replaceAll(path.sep, '/'));
+  for (const f of files)
+    assert.ok(cached.includes(f) || notNeeded.includes(f), f + ' is missing from FILES in sw.js');
+});
