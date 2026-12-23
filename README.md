@@ -83,7 +83,7 @@ This is an old picture from the game. We have since fixed it. Our pictures were 
 
 - **Honest odds.** The chances on the buttons are the ones the game uses. Automated players test the balance of every era.
 - **An agent without AI.** Dr. Phage-Bot is a short, readable list of rules. It asks questions instead of giving answers.
-- **Music made of code.** Each era has its own synth score, played live. There isn't a single audio file.
+- **Music made of code.** Each era has its own synth score and background sounds, played live. There isn't a single audio file.
 - **Private and offline.** No accounts, ads, tracking or outside requests. After one visit, it works without a connection.
 - **Sources included.** The field guide lists the studies, and what the game simplifies.
 
