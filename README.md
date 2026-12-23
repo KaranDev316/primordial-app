@@ -108,15 +108,15 @@ You don't need to write code, and small changes are welcome.
 | a **writer** | [make a sentence clearer](https://github.com/kroy3/primordial-app/issues/7) for a 9-year-old |
 | a **player** | [report what confused you](https://github.com/kroy3/primordial-app/issues/new?template=bug.yml), especially on Safari or a phone |
 
-**Run it.** There is no build step and nothing to install except Python 3, or any static file server.
+**Run it.** There is no build step and nothing to install except [Node 22](https://nodejs.org).
 
 ```bash
 git clone https://github.com/kroy3/primordial-app.git
 cd primordial-app
-python3 -m http.server 8000 -d Primordial/Web
+npm start
 ```
 
-Open <http://localhost:8000>, edit a file and reload. `npm test` runs the tests with Node 22 and no packages.
+Open <http://localhost:8000>, edit a file and reload. `npm test` runs the tests. Neither command needs any packages.
 
 **Teach the agent something.** One rule is a few lines in [`agent.js`](Primordial/Web/js/agent.js):
 
