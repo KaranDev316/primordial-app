@@ -8,7 +8,7 @@ A free 3D browser game built on real phage experiments. Nothing to install, no s
 
 [![Play in your browser](https://img.shields.io/badge/Play_now-in_your_browser-1f8f74?style=for-the-badge)](https://kroy3.github.io/primordial-app/)
 
-<a href="https://kroy3.github.io/primordial-app/"><img src="docs/media/gameplay.webp" width="860" alt="Gameplay: the title screen, a labelled close-up of phages landing on a bacterium, a choice between two strategies, the result, and a family of cells spreading a new gene"></a>
+<a href="https://kroy3.github.io/primordial-app/"><img src="docs/media/gameplay.webp" width="860" alt="Gameplay: the title screen, cells gossiping about food, a question in the phage lab, the result, a family of cells growing, and a close-up of the new gene making food"></a>
 
 [![Tests](https://github.com/kroy3/primordial-app/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/kroy3/primordial-app/actions/workflows/pages.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
@@ -43,9 +43,17 @@ But don't memorize it. In open water, where hosts are rare, the game's answer fl
 
 </details>
 
-That is one of eight dilemmas. After each one, you use what you learned to guide a family of cells through an era of life's history. You decide when to grow, share genes, mutate or shelter. You never choose the mutations.
+That is one of the lab decisions in the game. You use what you learn to guide a family of cells through life's history. You decide when to grow, share genes, mutate or shelter. You never choose the mutations.
 
-## Eight eras, from the first ocean to antibiotics
+## Eight chapters, from the first ocean to antibiotics
+
+Every chapter starts with gossip. Murmur has heard something, Grudge has survived worse, and Pip asks the question you were about to ask. What they believe is usually wrong, so you take the **rumor** to the lab, test it on phages, and then find out what it means for the cells.
+
+> **Murmur:** Three of our cousins went inside that giant. None came out.<br>
+> **Grudge:** Eaten. I told them.<br>
+> **Pip:** Then why is it glowing?
+
+<img src="docs/media/story.webp" width="860" alt="The whole story in 40 seconds. Each of the eight chapters opens calmly, turns dangerous, and ends well for the cells. Then a drop of water in a hand, skin cells, a mitochondrion, and a glowing ring of DNA with the words: Still here.">
 
 <table>
 <tr>
@@ -73,17 +81,17 @@ One thing in this picture can't exist inside a bacterium. Can you spot it?
 
 <br>
 
-**The mitochondria**, the orange beans with folds inside. Bacteria don't have them. A mitochondrion *is* a former bacterium, one that moved into a bigger cell long ago. That is the story of era five.
+**The mitochondria**, the orange beans with folds inside. Bacteria don't have them. A mitochondrion *is* a former bacterium, one that moved into a bigger cell long ago. That is the story of Chapter 5.
 
-This is an old picture from the game. We have since fixed it. Our pictures were made with an AI image generator, and they still contain smaller errors. We don't hide them: in the game, every picture ends with a page called "What this picture gets wrong". Found one we missed? [Tell us](https://github.com/kroy3/primordial-app/issues/new?template=science.yml).
+This is an old picture from the game. We have since fixed it. Our lab pictures were made with an AI image generator, and they still contain smaller errors. We don't hide them: in the game, every picture ends with a page called "What this picture gets wrong". Found one we missed? [Tell us](https://github.com/kroy3/primordial-app/issues/new?template=science.yml).
 
 </details>
 
 ## Why you might like it
 
-- **Honest odds.** The chances on the buttons are the ones the game uses. Automated players test the balance of every era.
+- **Honest odds.** The chances on the buttons are the ones the game uses. Automated players test the balance of every chapter.
 - **An agent without AI.** Dr. Phage-Bot is a short, readable list of rules. It asks questions instead of giving answers.
-- **Music made of code.** Each era has its own synth score and background sounds, played live. There isn't a single audio file.
+- **Music made of code.** Each chapter has its own synth score and background sounds, played live. There isn't a single audio file.
 - **Private and offline.** No accounts, ads, tracking or outside requests. After one visit, it works without a connection.
 - **Sources included.** The field guide lists the studies, and what the game simplifies.
 
@@ -91,7 +99,7 @@ This is an old picture from the game. We have since fixed it. Our pictures were 
 
 Fork it, change it, and play your own copy at your own web address. It works in the browser, with nothing to install. The pink ocean below is one changed line.
 
-<a href="docs/make-your-own.md"><img src="docs/media/make-your-own.webp" width="860" alt="The first era twice. On the left the original blue ocean. On the right the same scene with a pink and orange ocean."></a>
+<a href="docs/make-your-own.md"><img src="docs/media/make-your-own.webp" width="860" alt="The first chapter twice. On the left the original blue ocean. On the right the same scene with a pink and orange ocean."></a>
 
 **[Follow the five-step guide](docs/make-your-own.md)**, with five changes to try and ideas for a class.
 
@@ -102,7 +110,7 @@ You don't need to write code, and small changes are welcome.
 | If you are | You could |
 |---|---|
 | a **developer** | pick a [good first issue](https://github.com/kroy3/primordial-app/labels/good%20first%20issue). Several need fewer than 10 lines |
-| a **biologist** | [check an era against its paper](https://github.com/kroy3/primordial-app/issues/6), or [correct the science](https://github.com/kroy3/primordial-app/issues/new?template=science.yml) |
+| a **biologist** | [check a chapter against its paper](https://github.com/kroy3/primordial-app/issues/6), or [correct the science](https://github.com/kroy3/primordial-app/issues/new?template=science.yml) |
 | an **artist** | [redraw a picture more accurately](https://github.com/kroy3/primordial-app/issues/new?template=idea.yml). In the game, each one lists what it gets wrong |
 | a **teacher** | [have each student make their own version](docs/make-your-own.md), or [tell us what your class needs](https://github.com/kroy3/primordial-app/issues/new?template=idea.yml) |
 | a **writer** | [make a sentence clearer](https://github.com/kroy3/primordial-app/issues/7) for a 9-year-old |
@@ -144,9 +152,9 @@ flowchart LR
 ```
 
 <details>
-<summary><b>All eight eras, their dilemmas and rewards</b> (spoilers)</summary>
+<summary><b>All eight chapters, their experiments and rewards</b> (spoilers)</summary>
 
-| Simulation | Phage era: dilemma | Classic experiment (second visit) | Advantage if supported | Rank for solving this many eras |
+| Chapter | Dilemma (second visit) | Classic experiment (first visit) | Advantage if supported | Rank for solving this many chapters |
 |---|---|---|---|---|
 | The Soup | Ancestral Phage: grip or burst | mutation comes before the test | Grow finds genes 1.4x as often | 1: Early Researcher I |
 | The Great Swap | Receptor Adaptation: diversify or switch | phages swap genes in one host | Share 1.2x | 2: Early Researcher II |
@@ -155,9 +163,9 @@ flowchart LR
 | The Merger | Transduction & HGT: gene transfer or lysis | a prophage changes its host | Share 1.2x | |
 | Stronger Together | Multi-Host Expansion: generalist or specialist | phages beat CRISPR in numbers | room for 10 more, Grow finds genes 1.5x as often | 6: Senior Researcher I |
 | Onto Land | Synthetic Co-Evolution: depolymerase or cocktail | phages carry useful genes | one founder has the handshake gene | 7: Senior Researcher II |
-| The Antibiotic | Primordial Apex: is there a final winner? | escaping the phage costs drug resistance | Share 1.25x | 8: Primordial Distinguished Scientist, plus 6 supported hypotheses and one 3-star era |
+| The Antibiotic | Primordial Apex: is there a final winner? | escaping the phage costs drug resistance | Share 1.25x | 8: Primordial Distinguished Scientist, plus 6 supported hypotheses and one 3-star chapter |
 
-An era counts as solved when it is won and its discovery is logged. Ranks are never taken away. The daily challenge has no experiments, so it is the same for everyone.
+A chapter counts as solved when it is won and its discovery is logged. Ranks are never taken away. The daily challenge has no experiments, so it is the same for everyone.
 
 </details>
 
@@ -165,7 +173,7 @@ The same files are packaged as an iPhone and iPad app, which hasn't been release
 
 ## Credits and license
 
-Code is under the [MIT license](LICENSE). Game text and pictures are under [CC BY 4.0](LICENSE-CONTENT). three.js and the fonts keep their own licenses. The science draws on Marco Fondi's *Bioinformatics of Genome Evolution* (2011) and the studies listed in the field guide. The pictures were made with an AI image generator. Details are in [CREDITS.md](CREDITS.md).
+Code is under the [MIT license](LICENSE). Game text and pictures are under [CC BY 4.0](LICENSE-CONTENT). three.js and the fonts keep their own licenses. The science draws on Marco Fondi's *Bioinformatics of Genome Evolution* (2011) and the studies listed in the field guide. The lab pictures and some of the story pictures were made with an AI image generator; the other story pictures were built from those by code. Details are in [CREDITS.md](CREDITS.md).
 
 ---
 

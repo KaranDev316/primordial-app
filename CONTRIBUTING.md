@@ -1,6 +1,6 @@
 # Contributing to Primordial
 
-Thanks for helping. Small changes are welcome without asking first. For a new era, a rule change or a new library, open an [idea](https://github.com/kroy3/primordial-app/issues/new?template=idea.yml) before you build it, so you don't spend time on something that won't fit.
+Thanks for helping. Small changes are welcome without asking first. For a new chapter, a rule change or a new library, open an [idea](https://github.com/kroy3/primordial-app/issues/new?template=idea.yml) before you build it, so you don't spend time on something that won't fit.
 
 ## Your first change
 
@@ -10,7 +10,7 @@ Thanks for helping. Small changes are welcome without asking first. For a new er
 4. Run `npm test`. It needs no packages. Then run `npm run format`.
 5. Open a pull request. The same tests run there.
 
-Settings > **Open every era** in the game lets you jump to the part you are changing.
+Settings > **Open every chapter** in the game lets you jump to the part you are changing.
 
 ## Recipes
 
@@ -20,13 +20,17 @@ All paths are inside `Primordial/Web/`.
 
 **Correct the science.** Change the text in `js/content.js` and link the study in your pull request. If a claim is too simple to be fully true, say so in the field guide.
 
-**Change a phage dilemma.** Edit the era's entry in `CASE` in `js/content.js`. Each has two versions (`v`) with two strategies. The conditions should change which one is right, and the wrong one needs an explanation. The tests check all of this.
+**Change a phage dilemma.** Edit the chapter's entry in `CASE` in `js/content.js`. Each has two versions (`v`) with two strategies. The conditions should change which one is right, and the wrong one needs an explanation. The tests check all of this.
 
 **Teach Dr. Phage-Bot something.** Add a rule to `RULES` in `js/agent.js` and its words to `BOT` in `js/content.js`. It asks questions and doesn't name the best button, except on the easiest level. Every rule must fire in simulated games.
 
-**Change the odds or rules.** Edit `js/engine.js`, then run `npm run balance -- soup` before and after. The era names are `soup`, `swap`, `nitro`, `oxygen`, `merger`, `together`, `land` and `today`. Put both results in your pull request. Constantly pressing one button shouldn't beat a sensible plan.
+**Change the odds or rules.** Edit `js/engine.js`, then run `npm run balance -- soup` before and after. The chapter names are `soup`, `swap`, `nitro`, `oxygen`, `merger`, `together`, `land` and `today`. Put both results in your pull request. Constantly pressing one button shouldn't beat a sensible plan.
 
-**Replace a picture.** Put it in `assets/images/`, then update `FIGS` in `js/content.js`, including the labels and what the picture gets wrong. Say who made it and under which license.
+**Change the story.** The gossip, rumors and cliffhangers are in `js/chapters.js`. Lines have at most 25 words, lines during the game at most 9. A cell may be wrong, but the `truth` line has to be right.
+
+**Add a story picture.** Save it as WebP, 1280 by 720 and under 120 KB, in `assets/images/`. Add its name to `PICS` in `js/chapters.js` with alt text, and to the list in `sw.js`. Look for mistakes first: bacteria have no nucleus, and there were no fish or plants before Chapter 7.
+
+**Replace a lab picture.** Put it in `assets/images/`, then update `FIGS` in `js/content.js`, including the labels and what the picture gets wrong. Say who made it and under which license.
 
 **Add a file.** List it in `sw.js`, under `CORE` if the game can't start without it and under `EXTRA` if it can. A listed file that doesn't exist breaks offline play.
 

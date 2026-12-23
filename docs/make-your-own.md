@@ -2,9 +2,9 @@
 
 Fork Primordial, change it, and get your own copy of the game at your own web address. You can do all of it in the browser, with nothing to install.
 
-<img src="media/make-your-own.webp" width="860" alt="The first era twice. On the left the original blue ocean. On the right the same scene with a pink and orange ocean.">
+<img src="media/make-your-own.webp" width="860" alt="The first chapter twice. On the left the original blue ocean. On the right the same scene with a pink and orange ocean.">
 
-The pink ocean on the right is one changed line.
+The pink ocean on the right is two small changes.
 
 ## Put your copy online
 
@@ -16,17 +16,19 @@ The pink ocean on the right is one changed line.
 
 Every time you commit, the tests run first. If they pass, your copy is updated. If they fail, the version that already worked stays online.
 
-## Five changes to try
+## Six changes to try
 
 The files are in `Primordial/Web/js/`. In the editor, press Ctrl+F (Command+F on a Mac) to find the text.
 
 ### 1. Change the story
 
-In `content.js`, find `Your cells float in a warm young ocean`. Write your own opening for the first era. Keep the `<b>` and `</b>` around the bold words.
+In `content.js`, find `Your cells float in a warm young ocean`. Write your own opening for the first chapter. Keep the `<b>` and `</b>` around the bold words.
 
 ### 2. Change the color of the ocean
 
-In `world.js`, find this:
+Every chapter has a painted background. To see the ocean the game draws itself in Chapter 1, open `chapters.js`, find the line that starts with `ch1_world:` and put `//` in front of it. The same trick switches off any other picture.
+
+Then, in `world.js`, find this:
 
 ```js
 setSky('#63d3e6', '#1a7ba6', '#06304c',
@@ -42,7 +44,7 @@ setSky('#ffb36b', '#c2476a', '#2b1036',
 
 In `engine.js`, find `title: 'The Soup'`. A few lines below it is `start: 6`, the number of cells you begin with. Change it to `start: 8`.
 
-Before you play, predict what will happen. Will the era get easier? By how much? If you have Node 22, `npm run balance -- soup` lets automated players try it many times.
+Before you play, predict what will happen. Will the chapter get easier? By how much? If you have Node 22, `npm run balance -- soup` lets automated players try it many times.
 
 <details>
 <summary>What we found</summary>
@@ -71,7 +73,13 @@ tiny: { t: 'Only a few cells are left. What happens to your genes if one more ac
 
 `v.n` is the number of cells, `p` is how important the rule is, and `cool` is how many turns the robot waits before saying it again.
 
-### 5. Break it on purpose
+### 5. Rewrite the gossip
+
+`chapters.js` holds the whole story. Under `lines` is what the cells say before the simulation, as `['murmur', 'Your line here']`. Under `chat` is what they say while you play. Every name must be in the `CAST` list at the top. A line on a story screen has at most 25 words, a line during the game at most 9.
+
+You can add your own picture too. Save it as a WebP file, 1280 by 720 pixels and under 120 KB, in `assets/images/`. Name it after the place it belongs to, for example `ch3_win.webp`. Then add its name in two places: in `PICS` in `chapters.js`, with a description for people who can't see it, and in the picture list in `sw.js`. Any picture you leave out is replaced by the 3D scene.
+
+### 6. Break it on purpose
 
 In `content.js`, find the first `['Favor the burst', 1,` and change the `1` to `0`. Now neither answer to that question is right. Commit it, then open the **Actions** tab. The test fails, and your broken version is not published. Change it back.
 

@@ -1,6 +1,6 @@
 // Offline play for the web version. Network first, so a new deploy shows up on the next visit;
 // the saved copy is used when there is no connection.
-const CACHE = 'primordial-v4';
+const CACHE = 'primordial-v5';
 // The game cannot start without these.
 const CORE = [
   './',
@@ -13,6 +13,8 @@ const CORE = [
   'js/icons.js',
   'js/audio.js',
   'js/content.js',
+  'js/chapters.js',
+  'js/life.js',
   'js/world.js',
   'js/ui.js',
 ];
@@ -35,6 +37,105 @@ const EXTRA = [
     'evolution_tree_console',
   ].map((f) => `assets/images/${f}.jpg`),
   ...[1, 2, 3, 4, 5, 6, 7].map((i) => `assets/images/badge_${i}.png`),
+  // the story pictures, in the order the player meets them
+  ...[
+    'cast_pip',
+    'cast_murmur',
+    'cast_twins',
+    'cast_grudge',
+    'cast_ember',
+    'cast_six',
+    'cast_mo',
+    'cast_gulp',
+    'cast_sprig',
+    'cast_bot',
+    'first_day',
+    'map',
+    'ch1_open',
+    'ch1_gossip',
+    'ch1_world',
+    'ch1_danger',
+    'ch1_win',
+    'ch1_loss',
+    'ch1_next',
+    'ch2_open',
+    'ch2_gossip',
+    'ch2_world',
+    'ch2_danger',
+    'ch2_win',
+    'ch2_loss',
+    'ch2_next',
+    'ch3_open',
+    'ch3_gossip',
+    'ch3_world',
+    'ch3_danger',
+    'ch3_win',
+    'ch3_loss',
+    'ch3_next',
+    'ch4_open',
+    'ch4_gossip',
+    'ch4_world',
+    'ch4_danger',
+    'ch4_win',
+    'ch4_loss',
+    'ch4_next',
+    'ch5_open',
+    'ch5_gossip',
+    'ch5_world',
+    'ch5_danger',
+    'ch5_win',
+    'ch5_loss',
+    'ch5_next',
+    'ch6_open',
+    'ch6_gossip',
+    'ch6_world',
+    'ch6_danger',
+    'ch6_win',
+    'ch6_loss',
+    'ch6_next',
+    'ch7_open',
+    'ch7_gossip',
+    'ch7_world',
+    'ch7_danger',
+    'ch7_win',
+    'ch7_loss',
+    'ch7_next',
+    'ch8_open',
+    'ch8_gossip',
+    'ch8_world',
+    'ch8_danger',
+    'ch8_win',
+    'ch8_loss',
+    'ch8_next',
+    'event_meteor',
+    'event_bloom',
+    'event_phage',
+    'event_flare',
+    'event_slide',
+    'event_loose',
+    'event_strangers',
+    'gene_tool_a',
+    'gene_tool_b',
+    'gene_shield_a',
+    'gene_shield_b',
+    'gene_nif_a',
+    'gene_nif_b',
+    'gene_oxy_a',
+    'gene_oxy_b',
+    'gene_pump_a',
+    'gene_pump_b',
+    'gene_glue_a',
+    'gene_glue_b',
+    'gene_pal_a',
+    'gene_pal_b',
+    'gene_res_a',
+    'gene_res_b',
+    'you_1',
+    'you_2',
+    'you_3',
+    'you_4',
+    'daily',
+  ].map((f) => `assets/images/${f}.webp`),
 ];
 const FILES = [...CORE, ...EXTRA];
 const save = (c, f, tries = 3) =>
@@ -62,19 +163,23 @@ self.addEventListener('activate', (e) => {
       .then(() => self.clients.claim()),
   );
 });
-// The page sends this on every visit: save whatever is still missing.
+// The page sends this on every visit: save whatever is still missing, a few files at a time and in order,
+// so the game stays quick while it fills up.
 self.addEventListener('message', (e) => {
   if (e.data !== 'fill') return;
   e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) =>
-        Promise.all(
-          FILES.map((f) =>
-            c.match(f, { ignoreVary: true }).then((r) => r || save(c, f).catch(() => {})),
-          ),
-        ),
-      ),
+    caches.open(CACHE).then((c) => {
+      const todo = [...FILES],
+        next = () => {
+          const f = todo.shift();
+          if (!f) return;
+          return c
+            .match(f, { ignoreVary: true })
+            .then((r) => r || save(c, f).catch(() => {}))
+            .then(next);
+        };
+      return Promise.all([next(), next(), next(), next()]);
+    }),
   );
 });
 self.addEventListener('fetch', (e) => {
