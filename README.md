@@ -8,7 +8,7 @@ A free 3D browser game built on real phage experiments. Nothing to install, no s
 
 [![Play in your browser](https://img.shields.io/badge/Play_now-in_your_browser-1f8f74?style=for-the-badge)](https://kroy3.github.io/primordial-app/)
 
-<a href="https://kroy3.github.io/primordial-app/"><img src="docs/media/gameplay.webp" width="860" alt="Gameplay: the title screen, a labelled close-up of phages landing on a bacterium, a choice between two strategies, the result, and a family of cells spreading a new gene"></a>
+<a href="https://kroy3.github.io/primordial-app/"><img src="docs/media/gameplay.webp" width="860" alt="Gameplay: the title screen, cells gossiping about food, a question in the phage lab, the result, a family of cells growing, and a close-up of the new gene making food"></a>
 
 [![Tests](https://github.com/kroy3/primordial-app/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/kroy3/primordial-app/actions/workflows/pages.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
@@ -53,6 +53,8 @@ Every chapter starts with gossip. Murmur has heard something, Grudge has survive
 > **Grudge:** Eaten. I told them.<br>
 > **Pip:** Then why is it glowing?
 
+<img src="docs/media/story.webp" width="860" alt="The whole story in 40 seconds. Each of the eight chapters opens calmly, turns dangerous, and ends well for the cells. Then a drop of water in a hand, skin cells, a mitochondrion, and a glowing ring of DNA with the words: Still here.">
+
 <table>
 <tr>
 <td width="25%" align="center" valign="top"><img src="docs/media/era-1-soup.webp" alt="The Soup: a 3D scene from the game"><br><b>The Soup</b><br><sub>4 billion years ago<br>The food is running out</sub></td>
@@ -81,7 +83,7 @@ One thing in this picture can't exist inside a bacterium. Can you spot it?
 
 **The mitochondria**, the orange beans with folds inside. Bacteria don't have them. A mitochondrion *is* a former bacterium, one that moved into a bigger cell long ago. That is the story of Chapter 5.
 
-This is an old picture from the game. We have since fixed it. Our pictures were made with an AI image generator, and they still contain smaller errors. We don't hide them: in the game, every picture ends with a page called "What this picture gets wrong". Found one we missed? [Tell us](https://github.com/kroy3/primordial-app/issues/new?template=science.yml).
+This is an old picture from the game. We have since fixed it. Our lab pictures were made with an AI image generator, and they still contain smaller errors. We don't hide them: in the game, every picture ends with a page called "What this picture gets wrong". Found one we missed? [Tell us](https://github.com/kroy3/primordial-app/issues/new?template=science.yml).
 
 </details>
 
@@ -171,7 +173,7 @@ The same files are packaged as an iPhone and iPad app, which hasn't been release
 
 ## Credits and license
 
-Code is under the [MIT license](LICENSE). Game text and pictures are under [CC BY 4.0](LICENSE-CONTENT). three.js and the fonts keep their own licenses. The science draws on Marco Fondi's *Bioinformatics of Genome Evolution* (2011) and the studies listed in the field guide. The pictures were made with an AI image generator. Details are in [CREDITS.md](CREDITS.md).
+Code is under the [MIT license](LICENSE). Game text and pictures are under [CC BY 4.0](LICENSE-CONTENT). three.js and the fonts keep their own licenses. The science draws on Marco Fondi's *Bioinformatics of Genome Evolution* (2011) and the studies listed in the field guide. The lab pictures and some of the story pictures were made with an AI image generator; the other story pictures were built from those by code. Details are in [CREDITS.md](CREDITS.md).
 
 ---
 

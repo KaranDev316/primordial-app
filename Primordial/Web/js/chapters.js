@@ -111,11 +111,11 @@ const PICS = {
     'A sunlit sea floor with pale sand and dark rocks. Light falls through clear blue water.',
   ch1_open:
     'Pale, see-through cells drift through tiny golden crumbs in a sunlit sea, over bare rock and sand.',
+  ch1_gossip:
+    'Hairy Murmur sends a cloud of tiny glowing dots toward small Pip, the twins and scarred old Grudge.',
   ch1_danger: 'The same cells in dimmer, colder water. A single golden crumb is left.',
   ch1_win:
     'The same sea, bright again. Several cells glow golden from inside, and Pip is dividing in two.',
-  ch1_gossip:
-    'Hairy Murmur sends a cloud of tiny glowing dots toward small Pip, the twins and scarred old Grudge.',
   ch1_loss: 'Dark, still water. The cells are dull, empty skins. Only Pip still has a faint spark.',
   ch1_next:
     'Pip and a few other cells sink through dark water toward a red glow between black rocks.',
@@ -135,8 +135,137 @@ const PICS = {
   ch3_world: 'A calm, green, shallow sea with round, layered stone mounds on pale, rippled sand.',
   ch3_open:
     'Dot and Dash, still joined, float over layered stone mounds. Pale specks drift around them, always in pairs.',
+  ch3_gossip:
+    'Murmur sends glowing dots toward the twins. One of them now has a small green ring inside, next to the amber band.',
+  ch3_danger:
+    'Dot and Dash have turned pale and almost empty over the stone mounds. The water is full of paired specks they cannot use.',
   ch3_win:
     'Dot and Dash glow green inside and are full of small bright green specks. The cells around them glow too.',
+  ch3_loss:
+    'Torn, empty skins lie on the stone mounds and the sand. Pairs of pale specks float above them, untouched.',
+  ch3_next:
+    'Pip drifts from clear green water toward rusty orange water, where tiny bubbles rise from a dark green mat.',
+  ch4_world:
+    'A rusty orange sea with rays of light. A dark green mat of fine threads covers the bottom.',
+  ch4_open:
+    'Teal cells and orange Embers float over the green mat. Small bubbles rise between them through rusty water.',
+  ch4_gossip:
+    'Murmur leans over scarred Grudge and sends glowing dots to the twins. A big bubble in front of them mirrors all three.',
+  ch4_danger:
+    'A cloud of bubbles rolls in from the left. The teal cells it reaches lose their skin and dissolve.',
+  ch4_win:
+    'Clear blue water and a sea floor red with rust. Blue-tinted cells drift calmly through the bubbles.',
+  ch4_loss:
+    'Empty skins sink onto red rust in brown, cloudy water. Only the orange Embers are still whole.',
+  ch4_next:
+    'A huge, dark, folded cell passes overhead. Pip looks tiny below it, in a deep blue sea.',
+  ch5_world: 'Deep blue water with slanting rays of light and drifting specks. No ground in sight.',
+  ch5_open:
+    'Mo, a giant see-through violet cell with folded edges, floats in deep blue water. Pip and other small cells look like crumbs next to it.',
+  ch5_gossip:
+    'Murmur, Grudge and Pip sit in the folds of the giant cell. Three warm lights glow deep inside it.',
+  ch5_danger: 'Bubbles stream through the water. The giant cell has turned gray and is caving in.',
+  ch5_win:
+    'The giant cell glows. A dozen golden cells live inside it, each one in a thin bag of its own.',
+  ch5_loss:
+    'The giant cell is a torn, gray, empty skin sinking into the dark. Pip and the small cells look on.',
+  ch5_next:
+    'Pip sits on the edge of the glowing giant, with golden cells inside. Old Grudge stays outside in the dark blue water.',
+  ch6_world:
+    'Clear green-blue water with rays of light, and the tops of old stone mounds far below.',
+  ch6_open:
+    'Violet cells, each with a nucleus and small orange power plants, drift apart. A large dark red shape waits in the background.',
+  ch6_gossip:
+    'The view from inside a cell. Orange power plants with folded insides float under the thin double skin, and a huge red shadow presses against it.',
+  ch6_danger: 'Gulp, a giant red cell, opens its folds around two of the drifting violet cells.',
+  ch6_win:
+    'The violet cells have become a tight ball, held together by short pink links. Gulp presses against it and cannot swallow it.',
+  ch6_loss: 'Five violet cells are trapped inside Gulp. Only three are left outside, far apart.',
+  ch6_next:
+    'Half under water, half above. Grudge swims in front as a trail of small cells drifts up toward a bare, sunny shore.',
+  ch7_world:
+    'A cut through bare land: a hot, hazy sky, a stony crust, and brown soil with pebbles and pale threads.',
+  ch7_open:
+    'The first small plants stand in a row under a hot sun, with thin forking stems and no leaves. Teal cells live among their root-like hairs.',
+  ch7_gossip:
+    'Down in the dark soil, Murmur, Ember and Grudge gather around a pale, glowing root-like thread.',
+  ch7_danger:
+    'The sun burns white. The crust cracks, and the plants turn yellow and begin to droop.',
+  ch7_win:
+    'The plants have turned red and stand tall. Pink sparks of a shared gene run between their roots and the cells in the soil.',
+  ch7_loss:
+    'Gray, dead plants lie flat on cracked ground under a pale sun. The cells in the soil have gone dark.',
+  ch7_next:
+    'Murmur and a few long cells drift into a warm, pink tunnel. Its walls are made of thousands of body cells.',
+  ch8_world: 'A landscape of soft, pink body cells that reaches to the horizon.',
+  ch8_open:
+    'Long teal cells lie on a landscape of pink body cells. Four orange cells nearby carry a glowing red ring of DNA.',
+  ch8_gossip:
+    'Murmur, Grudge and Ember sit on top of a huge body cell. A small golden power plant glows deep inside it.',
+  ch8_danger:
+    'A white cloud of medicine sweeps in from the left. The teal cells it reaches shatter. The orange ones with the red ring do not.',
+  ch8_win:
+    'Dozens of teal cells cover the body cells, and each one now carries the red ring. The specks of medicine do nothing.',
+  ch8_loss: 'Healthy, bright pink body cells. Only a few small scraps of the invaders are left.',
+  ch8_next:
+    'A small bottle and a strip of tablets on a steel tray. Behind them, out of focus: a hospital bed and a window at dawn.',
+  first_day:
+    'A small lab at night. A desk lamp shines on glass dishes, a microscope and an empty chair. A big round window looks into the deep sea.',
+  map: 'All eight chapters side by side: blue ocean, smoking chimneys, stone mounds, amber sea, giant cell, ball of cells, first plants and a city at dusk.',
+  daily:
+    'Three round glass dishes float over a calm sea at sunrise. One holds a blue ocean, one a dark sea floor with chimneys, one an amber sea.',
+  event_meteor:
+    'A glowing rock crashes into the sea and sends rings of pressure through the water toward Pip.',
+  event_bloom:
+    'A long ribbon of golden crumbs flows through sunlit water to Pip and three other cells.',
+  event_phage:
+    'Five cells huddle together in murky green water. Phages with six-sided heads close in from every side.',
+  event_flare:
+    'Blinding light breaks through the surface. Inside one big cell, the coiled strand of DNA has snapped in two.',
+  event_slide:
+    'Mud and dark boulders slide into clear water. The cells on the right escape at the last moment.',
+  event_loose:
+    'A burst cell spills long golden strands of DNA. Pieces of it slip into two living cells.',
+  event_strangers:
+    'Pip and three blue-green cells meet a group of strange green ones. A dark phage rides on one of the strangers.',
+  gene_tool_a:
+    'A long strand of DNA with the same stretch copied twice, side by side. Small blue building blocks drift past, unused.',
+  gene_tool_b:
+    'The same strand, but the second copy now glows. A golden protein turns blue building blocks into food.',
+  gene_shield_a:
+    'Hot red water inside a cell. Five protein chains hang there as gray, tangled knots.',
+  gene_shield_b:
+    'The same place with an orange, barrel-shaped helper protein. It holds one tangled chain, and two others are neatly folded again.',
+  gene_nif_a:
+    'A half-built, pale green enzyme with an empty pocket. A nitrogen molecule, two blue balls held by three bars, bounces off.',
+  gene_nif_b:
+    'The enzyme is complete, with a glowing metal cluster in its pocket. Two ammonia molecules float away, each one blue ball with three white ones.',
+  gene_oxy_a:
+    'Seven crackling sparks of oxygen fly toward a golden strand of DNA. One spot on it is already burned black.',
+  gene_oxy_b:
+    'A round blue enzyme stands in the way and catches the sparks. Only bubbles and drops reach the DNA. The old burn is still there.',
+  gene_pump_a:
+    'Two thin skins with a gap between them. Glowing energy packets pile up on the left. The right side is dark.',
+  gene_pump_b:
+    'An orange carrier sits in the left skin. Full packets reach the right side, empty gray ones come back, and the right side begins to glow.',
+  gene_glue_a: 'Two large violet cells side by side, with a clear gap between them.',
+  gene_glue_b:
+    'The same two cells. Rows of short violet proteins now bridge the gap and hold on to each other like a zipper.',
+  gene_pal_a:
+    'Three rows of green plant cells. Violet rays from above pass through all of them and hit the DNA inside.',
+  gene_pal_b:
+    'The top row has filled with a pink-red color. The violet rays stop there, and the cells below are safe.',
+  gene_res_a:
+    'Two skins with a thin wall between them. Pale antibiotic molecules slip through and fill the inside of the cell.',
+  gene_res_b:
+    'A tall red pump reaches through both skins and pushes the antibiotic out. A small red ring of DNA lies inside.',
+  you_1: 'An open hand by the sea at sunset, with one drop of seawater in the palm.',
+  you_2:
+    'Skin cells, packed close together. Each has a violet nucleus and dozens of small orange power plants. One of them glows in the center.',
+  you_3:
+    'One power plant of a cell, cut open. It has a smooth outer skin, a folded inner one, and a dark space in the middle.',
+  you_4:
+    'A small closed ring of golden DNA, glowing in the dark inside a power plant of your own cells.',
 };
 
 // lines: the gossip, one after the other. rumor: what the cells believe. link: how the lab test checks it.

@@ -497,6 +497,8 @@
     const p = W.screenOf(g.id) || { x: innerWidth / 2, y: innerHeight / 2 };
     el.style.setProperty('--x', p.x + 'px');
     el.style.setProperty('--y', p.y + 'px');
+    el.style.setProperty('--pic', `url(${new URL(PIC(`gene_${g.gene}_a`), location)})`);
+    el.style.setProperty('--cut', ({ nif: 41, oxy: 62, res: 66 }[g.gene] || 50) + '%'); // tall screens: which part to keep
     el.innerHTML = `${banner(`gene_${g.gene}_a`, `gene_${g.gene}_b`)}<p>${T(`[${g.gene}]`)} <b>${GENES[g.gene].name}</b>, seen from inside the cell</p>`;
     el.classList.remove('hidden');
     const t = setTimeout(() => morph(el), D.set.calm ? 0 : 1100),
@@ -960,7 +962,7 @@
     SND.sfx('event');
     haptic('heavy');
     show(
-      `${banner('', 'event_' + S.eventKey) || `<div class="hero" style="background:#c2582c">${iconSVG(e.icon, 46, '#fff')}</div>`}<h2>${e.title}</h2>${TWISTS[S.eventKey] ? says('murmur', TWISTS[S.eventKey], 'inset') : ''}<p>${e.text}</p><div class="choices">${['a', 'b'].map((k) => `<button class="choice" data-c="${k}"><b>${e[k].label}</b><span>${e[k].note}</span></button>`).join('')}</div>`,
+      `${banner('', 'event_' + S.eventKey) || `<div class="hero" style="background:#c2582c">${iconSVG(e.icon, 46, '#fff')}</div>`}<h2>${e.title}</h2>${TWISTS[S.eventKey] ? says('murmur', TWISTS[S.eventKey], 'inset') : ''}<p>${e.text}</p><div class="choices">${['a', 'b'].map((k) => `<button class="choice" data-c="${k}"><b>${e[k].label}</b><span>${chap(e[k].note)}</span></button>`).join('')}</div>`,
     );
     document.querySelectorAll('[data-c]').forEach(
       (b) =>

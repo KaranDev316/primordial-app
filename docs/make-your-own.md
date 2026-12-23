@@ -26,7 +26,7 @@ In `content.js`, find `Your cells float in a warm young ocean`. Write your own o
 
 ### 2. Change the color of the ocean
 
-Chapter 1 has a painted background. To see the ocean the game draws itself, open `chapters.js`, find the line that starts with `ch1_world:` and put `//` in front of it. The same trick switches off any other picture.
+Every chapter has a painted background. To see the ocean the game draws itself in Chapter 1, open `chapters.js`, find the line that starts with `ch1_world:` and put `//` in front of it. The same trick switches off any other picture.
 
 Then, in `world.js`, find this:
 

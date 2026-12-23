@@ -486,7 +486,7 @@ h3,
   z-index: 20;
   left: 50%;
   top: calc(16px + var(--sat));
-  transform: translate(-50%, -220%);
+  transform: translate(-50%, calc(-100% - 100px - var(--sat)));
   transition: transform 0.45s cubic-bezier(0.2, 1.2, 0.4, 1);
   background: var(--navy);
   border: 2px solid var(--gold);
@@ -1566,6 +1566,7 @@ h3,
   );
 }
 .journey ol.painted {
+  background-position: center;
   background-size: cover;
 }
 /* the family line that runs through every chapter */
@@ -1622,6 +1623,18 @@ h3,
 .stop small {
   display: block;
   font-size: 0.8rem;
+}
+/* the labels need a quiet place on top of the painting */
+.painted .stop {
+  isolation: isolate;
+}
+.painted .stop::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 48px 1px -8px;
+  border-radius: 14px;
+  background: #04121cc4;
 }
 .stop:hover:not(:disabled) i {
   background: var(--teal);
@@ -2324,6 +2337,26 @@ kbd {
   height: 100%;
   margin: 0;
   border-radius: 0;
+}
+/* on a tall screen: a square cut from the picture, over a blurred copy of it */
+@media (max-aspect-ratio: 1/1) {
+  #zoom::before {
+    content: '';
+    position: absolute;
+    inset: -40px;
+    background: var(--pic) center / cover;
+    filter: blur(26px) brightness(0.6);
+  }
+  #zoom .pic {
+    inset: calc(46% - 50vw) 0 auto;
+    height: 100vw;
+    background: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 9% 91%, transparent);
+    mask-image: linear-gradient(transparent, #000 9% 91%, transparent);
+  }
+  #zoom .pic img {
+    object-position: var(--cut) 50%;
+  }
 }
 #zoom p {
   position: absolute;
