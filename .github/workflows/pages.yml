@@ -23,6 +23,19 @@ jobs:
           node-version: 22
       - run: npm test
 
+  # Not needed by deploy, so a formatting slip never stops the game from being published.
+  format:
+    name: Formatting (fix with "npm run format")
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run format
+      - name: Show what Prettier would change
+        run: git diff --exit-code
+
   deploy:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
