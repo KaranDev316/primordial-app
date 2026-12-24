@@ -306,3 +306,19 @@ test('every game file is saved for offline play', () => {
   for (const f of files)
     assert.ok(cached.includes(f) || notNeeded.includes(f), f + ' is missing from FILES in sw.js');
 });
+test('the documents only link to files that exist', () => {
+  const root = path.join(__dirname, '..');
+  const docs = ['README.md', 'CONTRIBUTING.md', 'CREDITS.md', 'docs/make-your-own.md'];
+  const link = /\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g;
+  for (const doc of docs) {
+    const text = fs.readFileSync(path.join(root, doc), 'utf8');
+    for (const [, md, attr] of text.matchAll(link)) {
+      const target = (md || attr).split('#')[0];
+      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+      assert.ok(
+        fs.existsSync(path.resolve(root, path.dirname(doc), target)),
+        doc + ' links to a file that does not exist: ' + target,
+      );
+    }
+  }
+});
