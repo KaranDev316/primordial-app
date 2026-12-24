@@ -325,7 +325,7 @@ test('relative documentation links exist', () => {
       const file = target.startsWith('/')
         ? path.join(root, target.slice(1))
         : path.resolve(root, path.dirname(doc), target);
-      assert.ok(fs.existsSync(file), `${doc}: missing link ${link}`);
+      assert.ok(fs.existsSync(file), `${doc} links to a file that does not exist: ${link}`);
     }
   }
 });
